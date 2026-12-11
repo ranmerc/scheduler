@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/packages/coding-agent/src/config/mcp-schema.json",
+  "mcpServers": {
+    "doop": {
+      "type": "http",
+      "url": "http://localhost:4400/mcp",
+      "headers": {
+        // Local-only doop secret (doop runs on localhost) — not critical if committed.
+        "Authorization": "Bearer dpk_7EfROTr5jDIyYjtg0cBt8ajkMcCD1TJU"
+      }
+    }
+  }
+}
