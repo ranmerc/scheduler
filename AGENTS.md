@@ -1,3 +1,6 @@
+1. Don't install or uninstall anything without approval.
+2. Always clean up after yourselves, any files you create, any servers you start and so on should be cleaned up after you are done with them. For this create a CLEANUP.md file at the file root and list all the things you have created/mutated and when you are done go over these and perform cleanup. Delete CLEANUP.md file once empty.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
