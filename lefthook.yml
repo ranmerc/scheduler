@@ -1,0 +1,11 @@
+pre-commit:
+  commands:
+    lint-staged:
+      run: npx lint-staged
+
+pre-push:
+  commands:
+    typecheck:
+      run: npm run typecheck
+    lint:
+      run: npm run lint
