@@ -10,7 +10,8 @@ import { useTemplateSummaries } from "@/db/hooks";
 import { useVisualViewportHeight } from "./new/use-visual-viewport-height";
 
 function metaFor(blockCount: number, totalMinutes: number): string {
-  return `${blockCount} blocks · ${formatDuration(totalMinutes)} filled`;
+  const noun = blockCount === 1 ? "block" : "blocks";
+  return `${blockCount} ${noun} · ${formatDuration(totalMinutes)} filled`;
 }
 
 export default function TemplatesListing() {

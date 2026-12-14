@@ -1,6 +1,6 @@
 import { ensureDb, execute, queryGet } from "./client";
 import { requestPush } from "./sync";
-import { blockInputSchema, categoryInputSchema, normalizeHex, slugify } from "./schema";
+import { blockInputSchema, categoryInputSchema, nameSchema, normalizeHex, slugify } from "./schema";
 import type { CategoryItem } from "./types";
 import { getCategory } from "./queries";
 
@@ -68,6 +68,7 @@ export async function updateCategory(
 }
 
 export async function createTemplate(name: string): Promise<string> {
+  const parsedName = nameSchema.parse(name);
   const db = await ensureDb();
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -75,7 +76,7 @@ export async function createTemplate(name: string): Promise<string> {
     db,
     "INSERT INTO templates (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)",
     id,
-    name.trim(),
+    parsedName,
     now,
     now,
   );
@@ -84,11 +85,12 @@ export async function createTemplate(name: string): Promise<string> {
 }
 
 export async function renameTemplate(id: string, name: string): Promise<void> {
+  const parsedName = nameSchema.parse(name);
   const db = await ensureDb();
   await execute(
     db,
     "UPDATE templates SET name = ?, updated_at = ? WHERE id = ?",
-    name.trim(),
+    parsedName,
     Date.now(),
     id,
   );

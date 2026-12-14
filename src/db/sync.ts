@@ -39,6 +39,7 @@ let snapshot: SyncSnapshot = {
 const listeners = new Set<() => void>();
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
+let syncInFlight: Promise<SyncResult> | null = null;
 let queryInvalidator: (() => void) | null = null;
 
 function emit() {
@@ -237,10 +238,17 @@ export async function startSyncLoop(): Promise<SyncResult> {
 }
 
 export async function syncNow(): Promise<SyncResult> {
-  const pushed = await pushNow();
-  if (!pushed.ok) return pushed;
-  const pulled = await pullNow();
-  return pulled.ok ? { ok: true } : { ok: false, error: pulled.error };
+  // Debounced pushes and interval pulls can overlap; share one flight.
+  if (syncInFlight) return syncInFlight;
+  syncInFlight = (async (): Promise<SyncResult> => {
+    const pushed = await pushNow();
+    if (!pushed.ok) return pushed;
+    const pulled = await pullNow();
+    return pulled.ok ? { ok: true } : { ok: false, error: pulled.error };
+  })().finally(() => {
+    syncInFlight = null;
+  });
+  return syncInFlight;
 }
 
 export function credentialsChanged(): void {

@@ -46,7 +46,7 @@ export default function BlockEditor({
     control,
     getValues,
     setValue,
-    formState: { errors, isValid, isDirty },
+    formState: { errors, isValid, isDirty, isSubmitting },
   } = useForm<BlockValues>({
     resolver: zodResolver(blockSchema),
     defaultValues: initialValues,
@@ -92,7 +92,7 @@ export default function BlockEditor({
     }),
   );
 
-  const canSave = isValid && categories.length > 0;
+  const canSave = isValid && !isSubmitting && categories.length > 0;
 
   return (
     <>

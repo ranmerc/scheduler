@@ -32,7 +32,15 @@ function candidates(pathname) {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
-  for (const rel of candidates(decodeURIComponent(url.pathname))) {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Bad request");
+    return;
+  }
+  for (const rel of candidates(pathname)) {
     try {
       const filePath = join(root, rel);
       const info = await stat(filePath);

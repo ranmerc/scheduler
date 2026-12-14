@@ -1,10 +1,18 @@
 import { z } from "zod";
 
 // App-level validation (no CHECK/UNIQUE in SQL). See PLAN.md.
-export const HEX_PATTERN = /^#[0-9A-F]{6}$/;
+// Single source of truth for name/hex rules; UI schemas in
+// src/components/schedule/ re-use these.
+export const HEX_PATTERN = /^#[0-9A-Fa-f]{6}$/;
+
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(1, "Name is required")
+  .max(60, "Name must be 60 characters or fewer");
 
 export const categoryInputSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(60, "Name must be 60 characters or fewer"),
+  name: nameSchema,
   color: z.string().regex(HEX_PATTERN, "Use a #RRGGBB hex value"),
 });
 

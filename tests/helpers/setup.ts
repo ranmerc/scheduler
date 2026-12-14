@@ -14,13 +14,17 @@ export async function completeLocalSetup(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/$/);
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /** Create a category through the UI and return to the categories listing. */
 export async function createCategory(page: Page, name: string): Promise<void> {
   await page.goto("/schedule/templates/categories");
   await page.getByLabel("New category").click();
   await page.getByLabel("Category name").fill(name);
   await page.getByLabel("Save category").click();
-  await expect(page.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(escapeRegExp(name)) })).toBeVisible();
 }
 
 /** Create a template through the UI; lands on its edit page. */

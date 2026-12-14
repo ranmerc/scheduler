@@ -23,7 +23,7 @@ test.describe("persistence across reload", () => {
 
     await page.goto("/schedule/templates");
     await expect(page.getByText("SurvivorTemplate", { exact: true })).toBeVisible();
-    await expect(page.getByText(/1 blocks · 6 h filled/)).toBeVisible();
+    await expect(page.getByText(/1 block · 6 h filled/)).toBeVisible();
   });
 
   test("setup completion survives reload (no bounce back to /database)", async ({ page }) => {

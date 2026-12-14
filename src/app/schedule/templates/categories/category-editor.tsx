@@ -40,7 +40,7 @@ export default function CategoryEditor({
     register,
     handleSubmit,
     control,
-    formState: { errors, isValid, isDirty },
+    formState: { errors, isValid, isDirty, isSubmitting },
   } = useForm<CategoryValues>({
     resolver: zodResolver(categorySchema),
     defaultValues: initialValues,
@@ -148,7 +148,7 @@ export default function CategoryEditor({
           radius={10}
           size={44}
           aria-label="Save category"
-          disabled={!isValid}
+          disabled={!isValid || isSubmitting}
           onClick={() => void submit()}
           style={{ background: "#ffffff", border: "1px solid #424242" }}
         >

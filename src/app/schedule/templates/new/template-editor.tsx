@@ -222,7 +222,7 @@ export default function TemplateEditor({
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {formatClock(1440)}
+                  {formatClockForInput(1440)}
                 </Box>
               </Box>
 
