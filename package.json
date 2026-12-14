@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev-phone": "cloudflared tunnel --url http://localhost:3000",
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
@@ -13,20 +14,35 @@
     "prepare": "lefthook install"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.15",
+    "@mantine/core": "^9.9.1",
+    "@mantine/dates": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@mantine/schedule": "^9.9.1",
+    "@tanstack/react-query": "5.108.7",
+    "@tursodatabase/sync-wasm": "0.8.4",
+    "dayjs": "^1.11.23",
     "next": "16.5.1",
+    "postcss": "^8.5.35",
+    "postcss-preset-mantine": "^1.18.0",
+    "postcss-simple-vars": "^7.0.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.93.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
+    "cloudflared": "0.9.0",
     "lefthook": "^2.3.2",
     "lint-staged": "^17.7.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "tsrs": "^7.1.0-rc.3",
+    "turso": "0.6.0",
     "typescript": "^7.0.2"
   },
   "lint-staged": {

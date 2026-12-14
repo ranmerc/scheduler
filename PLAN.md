@@ -1,0 +1,268 @@
+# Scheduler — Data Layer Plan
+
+## Goal
+
+Replace the hardcoded/in-memory schedule data with a real database for the
+schedule/template routes:
+
+- local-first SQLite in the browser, usable offline on the phone;
+- Turso Cloud as the canonical server copy;
+- static export (`output: "export"`) stays;
+- one data access layer, no `LocalDB`/`TursoDB` class split.
+
+## Stack
+
+- Next.js 16.5.1, Turbopack default for `next dev` and `next build`.
+- `@tursodatabase/sync-wasm@0.8.4` imported as
+  `@tursodatabase/sync-wasm/turbopack`.
+  - local SQLite-compatible database in WASM + OPFS;
+  - official `push()` / `pull()` / `checkpoint()` / `stats()` sync;
+  - last-push-wins conflict resolution;
+  - optional remote URL/token → local-only until credentials exist.
+- `@tanstack/react-query@5` for UI query caching and invalidation over the
+  local SQL.
+- No TanStack DB: the local database is already SQLite; a second store would be
+  redundant.
+- No custom outbox/tombstones: the local WAL/CDC is the durable outbox and
+  Turso Sync handles deletes/conflicts.
+- All tooling installed project-local. No global npm installs. No global
+  `turso`/`sqld`.
+
+## Spike findings (already verified)
+
+A disposable clone was used; repo left clean.
+
+| Check                                          | Result                                  |
+| ---------------------------------------------- | --------------------------------------- |
+| `next dev` / `next build` static export        | Pass with `/turbopack` import           |
+| OPFS / SharedArrayBuffer / crossOriginIsolated | All available                           |
+| `connect()`                                    | ~629ms                                  |
+| OPFS persistence across reload                 | Verified (row count survived)           |
+| PK + FK + `PRAGMA foreign_keys=ON`             | Enforced                                |
+| `ON DELETE CASCADE`                            | Verified                                |
+| Local-only `stats()`                           | Throws `sync is disabled`; must guard   |
+| `prepare()`                                    | Async: `await db.prepare(...)`          |
+| Sync push/pull against local sync server       | Verified across two clients             |
+| Static export + sync across origins            | Verified                                |
+| CORS to local sync server                      | Verified                                |
+| Sync traffic (initial)                         | ~2–3KB sent, ~22–60KB received          |
+| COOP/COEP in `next dev`                        | Works via `next.config.ts` headers      |
+| COOP/COEP in static export                     | `headers()` ignored; host must set them |
+| Second connection / second tab                 | Fails with OPFS access-handle error     |
+
+Consequences:
+
+- Use one module-level connection singleton; React StrictMode's double effect
+  must not create a second connection.
+- One tab per database. Detect `NoModificationAllowedError` and show
+  “close other tabs” or use a Web Locks leader.
+- `pull()` can return `false` on the initial bootstrap even though rows
+  arrived. Refresh after connect as well as when `pull()` returns `true`.
+- Guard `stats()` in local-only mode.
+
+## Data model
+
+Three tables. PKs and FKs are required; no CHECK/UNIQUE constraints — validation
+is application-level (Zod). No `sort_order`.
+
+```sql
+CREATE TABLE IF NOT EXISTS categories (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  color TEXT NOT NULL,              -- #RRGGBB, uppercase
+  created_at INTEGER NOT NULL,      -- epoch ms
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS templates (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS blocks (
+  id TEXT PRIMARY KEY,
+  template_id TEXT NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
+  category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+  title TEXT NOT NULL,
+  start_minutes INTEGER NOT NULL,   -- 0..1439
+  end_minutes INTEGER NOT NULL,     -- 1..1440
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS blocks_template_start
+  ON blocks (template_id, start_minutes);
+CREATE INDEX IF NOT EXISTS blocks_category ON blocks (category_id);
+CREATE INDEX IF NOT EXISTS categories_created ON categories (created_at);
+CREATE INDEX IF NOT EXISTS templates_created ON templates (created_at);
+```
+
+- `color` stores arbitrary `#RRGGBB`, not a fixed palette key. The preset grid
+  writes the ten design hexes; the custom picker writes arbitrary hex.
+  Block text foreground = exact seeded pair when known, otherwise computed
+  from luminance.
+- `start_minutes` / `end_minutes`: minutes from midnight. `07:15 = 435`,
+  `24:00 = 1440`.
+- Category order: `ORDER BY created_at ASC, id ASC`. Seed categories use
+  `Date.now() + index` at first seed so the design order is preserved and new
+  categories append.
+- Template listing meta is computed with a `LEFT JOIN` over blocks; not stored.
+- `PRAGMA foreign_keys = ON` after connect. Discard also deletes child blocks
+  explicitly; do not rely only on cascade.
+- IDs: categories use a slug with collision suffix; templates/blocks use
+  `crypto.randomUUID()`.
+
+## Modules
+
+```
+src/db/
+  types.ts          # row types
+  schema.ts         # Zod schemas (field validation)
+  migrations.ts     # ordered CREATE TABLE/INDEX statements
+  client.ts         # singleton connect, PRAGMA, migrate, seed
+  credentials.ts    # localStorage URL/token + warning state
+  queries.ts        # list/get categories, templates, blocks
+  mutations.ts      # create/update/delete + requestPush()
+  seed.ts           # initial category rows
+  sync.ts           # push/pull/checkpoint loop, status, invalidation hook
+src/components/
+  providers.tsx     # DB provider + QueryClientProvider
+```
+
+The connection is created once:
+
+```ts
+const db = await connect({
+  path: "scheduler.db",
+  url: () => getCredentials()?.url ?? null,
+  authToken: () => getCredentials()?.token ?? "",
+  longPollTimeoutMs: 10_000,
+});
+await db.exec("PRAGMA foreign_keys = ON");
+```
+
+If the deferred `url` switch-on behavior is not reliable, saving credentials
+triggers a page reload. This needs a quick verification during implementation.
+
+## Sync lifecycle
+
+- Every local mutation: execute SQL, invalidate affected React Query keys,
+  schedule a debounced `push()` (~500ms).
+- `pull()` on start, `online`, `visibilitychange`, and a modest interval.
+  When it returns `true`, invalidate all DB queries.
+- After connect, invalidate once (bootstrap `pull()` may return `false`).
+- `checkpoint()` when `stats().mainWalSize` exceeds ~1MB and on idle.
+- `stats()` only when a sync URL is configured; hide/disable in local-only mode.
+- Conflict resolution is last-push-wins; single user, no manual merge UI.
+- Seed only after an initial pull if `categories` is still empty. Seed IDs are
+  fixed (`sleep`, `freshen`, …) so multiple devices converge.
+- Deletes: hard delete locally; Turso Sync propagates them.
+
+## Routes and UI
+
+- Categories listing: React Query read; create/edit via mutations.
+- Category editor: `color` hex field + preset grid + custom picker; Zod
+  validation; async save with duplicate-name error.
+- Block editor: category options from DB; value is `categoryId`; swatch uses
+  the category hex; `TimeBlock` uses hex + foreground resolver.
+- Template new flow:
+  1. name submit inserts the `templates` row (update name on revisit);
+  2. each block create/edit writes `blocks` immediately;
+  3. discard deletes blocks + template and returns home;
+  4. no final submit.
+- Templates listing reads rows + block meta; cards remain inert.
+- Empty template left by closing the tab after step 1 is accepted.
+
+## Credentials and Doop UI
+
+Create the **Database & sync** screen in Doop before Turso code:
+
+- mode: local-only / Turso;
+- database URL + auth token;
+- “Remember on this device” (`localStorage`) + plaintext-storage warning;
+- test connection, sync now, last synced, pending/API stats, disconnect;
+- export/import backup;
+- OPFS/one-tab/secure-context diagnostics.
+
+The app works local-only without credentials. Saving credentials enables sync.
+
+## Runtime headers and origins
+
+The WASM database requires cross-origin isolation:
+
+```
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+- `next dev`: `headers()` in `next.config.ts`.
+- Static host: `public/_headers` (Cloudflare Pages/Netlify) or `vercel.json`.
+  `headers()` is ignored with `output: "export"`, so the host must supply them.
+- Next dev origin allowlist: add `*.trycloudflare.com` alongside the existing
+  LAN IP.
+
+## Phone testing
+
+- OPFS/SharedArrayBuffer require a secure context; LAN HTTP will not work.
+- Use a Cloudflare Quick Tunnel:
+  `npx cloudflared tunnel --url http://localhost:3000` → random HTTPS URL.
+- `cloudflared` is a **devDependency**, never a global install.
+- Quick Tunnel needs no account or sign-in; it passes response headers and
+  WebSockets. Limits: random hostname per run, 200 in-flight requests, no SSE.
+- OPFS is per origin: a new tunnel hostname means a new empty local DB. Keep
+  the tunnel alive for a session; with Turso sync, a new origin pulls remote
+  state.
+- Phone testing is deferred until the local layer is working.
+
+## Dependencies to add
+
+Project-local only:
+
+- `@tursodatabase/sync-wasm@0.8.4`
+- `@tanstack/react-query@5`
+- dev: `cloudflared` (Quick Tunnel)
+- dev/optional: `turso` (local sync server for testing, no cloud account)
+
+## Phases
+
+1. **Foundation**: add dependencies; DB client singleton, migrations, seed,
+   local-only mode; React Query provider.
+2. **UI wiring**: categories CRUD, block/category selects, template
+   create-on-name/per-block persistence, listing meta.
+3. **Doop**: Database & sync screen.
+4. **Turso sync**: credentials, push/pull loop, checkpoint, status; verify
+   against Cloud and the local sync server.
+5. **PWA**: service worker for offline cold start (HTTPS required).
+
+## Verification
+
+- `npm run typecheck`, `npm run lint`, `npm run build`.
+- Serve `out/` with COOP/COEP headers; confirm `crossOriginIsolated`.
+- Local-only: create/edit category; reload; restart browser; data persists.
+- Template: row created on name submit; blocks insert/update; discard cascades.
+- FK: invalid child rejected; template delete cascades blocks.
+- Sync: two clients pull/push against the local sync server; then Turso Cloud.
+- One-tab behavior: second tab shows a clear message, no crash.
+- Phone via Quick Tunnel after desktop verification.
+
+## Risks / open items
+
+- `@tursodatabase/sync-wasm` is 0.8.x, pre-1.0. Pin versions; keep export.
+- Deferred sync URL (`url: () => …`) not exercised in the spike; verify or
+  reload after saving credentials.
+- One tab per DB; no multi-tab support.
+- Static host must support custom response headers.
+- OPFS storage is evictable; call `navigator.storage.persist()` and offer export.
+- iOS/Safari support less proven than Android Chrome.
+- Turso free plan is ample: 5GB storage, 500M reads, 10M writes,
+  3GB monthly sync; this dataset is a few MB at most.
+
+## Non-goals (this pass)
+
+- Home-page data migration (still `data.json`).
+- Template detail/edit UI, block delete UI, category delete UI.
+- Multi-user auth.
+- TanStack DB, IndexedDB collections, custom sync engine.
+- Offline multi-tab editing.
