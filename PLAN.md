@@ -247,9 +247,10 @@ Cross-Origin-Embedder-Policy: require-corp
 ## Phone testing
 
 - OPFS/SharedArrayBuffer require a secure context; LAN HTTP will not work.
-- Use a Cloudflare Quick Tunnel:
-  `npx cloudflared tunnel --url http://localhost:3000` → random HTTPS URL.
-- `cloudflared` is a **devDependency**, never a global install.
+- Use a Cloudflare Quick Tunnel via `npm run dev-phone`
+  (`cf tunnels quick-start http://localhost:3000`) → random HTTPS URL.
+- `cf` is a **devDependency**; it downloads its own `cloudflared` binary on
+  first use. No global install.
 - Quick Tunnel needs no account or sign-in; it passes response headers and
   WebSockets. Limits: random hostname per run, 200 in-flight requests, no SSE.
 - OPFS is per origin: a new tunnel hostname means a new empty local DB. Keep
@@ -263,7 +264,7 @@ Project-local only:
 
 - `@tursodatabase/sync-wasm@0.8.4`
 - `@tanstack/react-query@5`
-- dev: `cloudflared` (Quick Tunnel)
+- dev: `cf` (deploy + Quick Tunnel)
 - dev/optional: `turso` (local sync server for testing, no cloud account)
 
 ## Phases

@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# scheduler
 
-## Getting Started
+Mobile-first schedule and template manager. Local-first: data lives in the browser's OPFS through Turso `sync-wasm`, with optional Turso sync configured in-app. No backend.
 
-First, run the development server:
+**Stack:** Next.js 16 (static export), React 19, Mantine 9, TanStack Query, TypeScript.
+
+## Development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run dev-phone  # temporary HTTPS tunnel for phone testing (OPFS needs a secure context)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The database requires cross-origin isolation (`SharedArrayBuffer`): `next dev` gets COOP/COEP from `next.config.ts`, production from `public/_headers`. Without those headers the DB refuses to start.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run build` — static export to `out/`
+- `npm run deploy` — build and deploy to Cloudflare Workers (static assets)
+- `npm run test:e2e` — build and run Playwright
+- `npm run typecheck` / `lint` / `format`
 
-## Learn More
+## Deploy on Cloudflare Workers
 
-To learn more about Next.js, take a look at the following resources:
+The app is a static export (`output: "export"` in `next.config.ts`) deployed as an assets-only Worker (Workers Static Assets) with `cf`. Worker name and static asset handling live in `cloudflare.config.ts`; `package.json` has `"type": "module"` so `cf` can load it.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npx cf auth login   # first time only
+npm run deploy      # builds to out/ and deploys it
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- First deploy creates the `scheduler` Worker; the site is served at `https://scheduler.<your-subdomain>.workers.dev`.
+- `public/_headers` is copied into `out/_headers` and applied to static asset responses; it sets the COOP/COEP headers required for `SharedArrayBuffer` / cross-origin isolation.
+- Verify a deployment: `curl -I https://scheduler.<your-subdomain>.workers.dev/` should include `cross-origin-opener-policy: same-origin` and `cross-origin-embedder-policy: require-corp`.

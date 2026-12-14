@@ -2,9 +2,10 @@
   "name": "scheduler",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
-    "dev-phone": "cloudflared tunnel --url http://localhost:3000",
+    "dev-phone": "cf tunnels quick-start http://localhost:3000",
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
@@ -13,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "prepare": "lefthook install",
     "test:e2e": "npm run build && playwright test",
-    "test:e2e:ui": "npm run build && playwright test --ui"
+    "test:e2e:ui": "npm run build && playwright test --ui",
+    "deploy": "npm run build && cf deploy ./out"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.15",
@@ -39,7 +41,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
-    "cloudflared": "0.9.0",
+    "cf": "^1.1.0",
     "lefthook": "^2.3.2",
     "lint-staged": "^17.7.0",
     "oxfmt": "^0.82.0",
