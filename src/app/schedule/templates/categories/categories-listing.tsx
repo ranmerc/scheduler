@@ -65,7 +65,11 @@ function CategoriesListingInner() {
                 key={category.id}
                 name={category.name}
                 hex={category.hex}
-                onClick={() => router.push(`/schedule/templates/categories/edit?id=${category.id}`)}
+                onClick={() =>
+                  router.push(
+                    `/schedule/templates/categories/edit?id=${category.id}${returnToBlock ? "&returnTo=block" : ""}`,
+                  )
+                }
               />
             ))}
           </Stack>

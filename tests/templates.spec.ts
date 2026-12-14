@@ -140,6 +140,25 @@ test.describe("templates and blocks", () => {
     await expect(page.getByRole("heading", { name: "New block" })).toBeVisible();
     await expect(page.getByLabel("Title")).toHaveValue("");
   });
+  test("editing a category mid-detour still returns to the block draft", async ({ page }) => {
+    await createCategory(page, "FocusCat");
+    await createTemplate(page, "Workday");
+    await page.getByLabel("Add block").click();
+    await page.getByLabel("Title").fill("DraftTitle");
+    await page.getByRole("button", { name: "Manage categories" }).click();
+    await expect(page).toHaveURL(/\/schedule\/templates\/categories\?returnTo=block$/);
+
+    await page.getByRole("button", { name: /FocusCat/ }).click();
+    await expect(page).toHaveURL(/categories\/edit\?id=.*returnTo=block/);
+    await page.getByLabel("Category name").fill("RenamedCat");
+    await page.getByLabel("Save category").click();
+
+    // Back through the listing to the block editor with the draft intact.
+    await expect(page).toHaveURL(/\/schedule\/templates\/categories\?returnTo=block$/);
+    await page.getByLabel("Back").click();
+    await expect(page.getByRole("heading", { name: "New block" })).toBeVisible();
+    await expect(page.getByLabel("Title")).toHaveValue("DraftTitle");
+  });
 
   test("populated block editor shows Manage categories link to the listing", async ({ page }) => {
     await createCategory(page, "FocusCat");

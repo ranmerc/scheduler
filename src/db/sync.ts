@@ -17,6 +17,8 @@ export type SyncSnapshot = {
   configured: boolean;
 };
 
+export type SyncResult = { ok: boolean; error?: string };
+
 const CHECKPOINT_WAL_BYTES = 1024 * 1024;
 const PULL_INTERVAL_MS = 60_000;
 
@@ -112,10 +114,10 @@ export function requestPush(): void {
   }, 500);
 }
 
-export async function pushNow(): Promise<void> {
-  if (!hasSyncUrl()) return;
+export async function pushNow(): Promise<SyncResult> {
+  if (!hasSyncUrl()) return { ok: true };
   const db = getReadyDb();
-  if (!db) return;
+  if (!db) return { ok: false, error: "Local database is not ready yet." };
   setSnapshot({ status: "syncing", error: null });
   try {
     await db.push();
@@ -129,18 +131,18 @@ export async function pushNow(): Promise<void> {
       networkReceivedBytes: stats?.networkReceivedBytes ?? null,
     });
     await maybeCheckpoint(db, stats);
+    return { ok: true };
   } catch (error) {
-    setSnapshot({
-      status: "error",
-      error: error instanceof Error ? error.message : String(error),
-    });
+    const message = error instanceof Error ? error.message : String(error);
+    setSnapshot({ status: "error", error: message });
+    return { ok: false, error: message };
   }
 }
 
-export async function pullNow(): Promise<boolean> {
-  if (!hasSyncUrl()) return false;
+export async function pullNow(): Promise<SyncResult & { changed: boolean }> {
+  if (!hasSyncUrl()) return { ok: true, changed: false };
   const db = getReadyDb();
-  if (!db) return false;
+  if (!db) return { ok: false, changed: false, error: "Local database is not ready yet." };
   setSnapshot({ status: "syncing", error: null });
   try {
     const changed = await db.pull();
@@ -153,13 +155,11 @@ export async function pullNow(): Promise<boolean> {
     });
     // Bootstrap pull can return false even though remote rows arrived.
     invalidate();
-    return changed;
+    return { ok: true, changed };
   } catch (error) {
-    setSnapshot({
-      status: "error",
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return false;
+    const message = error instanceof Error ? error.message : String(error);
+    setSnapshot({ status: "error", error: message });
+    return { ok: false, changed: false, error: message };
   }
 }
 
@@ -187,28 +187,24 @@ async function requestPersistence(): Promise<void> {
   }
 }
 
-export async function startSyncLoop(): Promise<void> {
-  if (started) return;
-  started = true;
+export async function startSyncLoop(): Promise<SyncResult> {
+  if (started) return { ok: true };
   setSnapshot({ configured: hasSyncUrl(), status: hasSyncUrl() ? "idle" : "local-only" });
   void requestPersistence();
 
   try {
     await ensureDb();
   } catch (error) {
-    if (isAccessHandleError(error)) {
-      setSnapshot({
-        status: "error",
-        error: "Another tab is using the local database. Close other Scheduler tabs and reload.",
-      });
-    } else {
-      setSnapshot({
-        status: "error",
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-    return;
+    const message = isAccessHandleError(error)
+      ? "Another tab is using the local database. Close other Scheduler tabs and reload."
+      : error instanceof Error
+        ? error.message
+        : String(error);
+    setSnapshot({ status: "error", error: message });
+    // Leave `started` false so re-entering the screen can retry.
+    return { ok: false, error: message };
   }
+  started = true;
 
   // Refresh queries once after connect (bootstrap pull caveat), then loop.
   invalidate();
@@ -234,11 +230,14 @@ export async function startSyncLoop(): Promise<void> {
     });
     window.setInterval(() => void pullNow(), PULL_INTERVAL_MS);
   }
+  return { ok: true };
 }
 
-export async function syncNow(): Promise<void> {
-  await pushNow();
-  await pullNow();
+export async function syncNow(): Promise<SyncResult> {
+  const pushed = await pushNow();
+  if (!pushed.ok) return pushed;
+  const pulled = await pullNow();
+  return pulled.ok ? { ok: true } : { ok: false, error: pulled.error };
 }
 
 export function credentialsChanged(): void {

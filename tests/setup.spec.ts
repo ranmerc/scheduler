@@ -30,4 +30,16 @@ test.describe("first-visit setup gate", () => {
     await expect(page.getByRole("heading", { name: "On this device" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeHidden();
   });
+
+  test("failed Turso save does not claim success or complete setup", async ({ page }) => {
+    await page.goto("/database");
+    await page.getByRole("button", { name: /Sync with Turso/ }).click();
+    await page.getByLabel("Database URL").fill("libsql://nonexistent.invalid:8080");
+    await page.getByLabel("Auth token").fill("bad-token");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(page.getByText(/Saved locally — sync will retry/)).toBeVisible();
+    await expect(page.getByText("Connected. Sync is on.")).toBeHidden();
+    await expect(page).toHaveURL(/\/database$/);
+  });
 });

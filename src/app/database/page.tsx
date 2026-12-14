@@ -415,19 +415,23 @@ function DatabaseScreen() {
     const wasCompleted = completed;
     setCredentials(urlValue.trim(), tokenValue.trim(), remember);
     credentialsChanged();
-    markSetupCompleted();
     setBusy(true);
     setMessage(null);
     try {
-      await startSyncLoop();
-      await syncNow();
-      setMessage("Connected. Sync is on.");
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
+      const started = await startSyncLoop();
+      const synced = started.ok ? await syncNow() : started;
+      if (synced.ok) {
+        markSetupCompleted();
+        setMessage("Connected. Sync is on.");
+        if (!wasCompleted) router.push("/");
+      } else {
+        setMessage(
+          `Could not connect (${synced.error ?? "unknown error"}). Saved locally — sync will retry.`,
+        );
+      }
     } finally {
       setBusy(false);
     }
-    if (!wasCompleted) router.push("/");
   };
 
   const handleDisconnect = () => {
@@ -442,22 +446,21 @@ function DatabaseScreen() {
     setBusy(true);
     setMessage(null);
     try {
-      await syncNow();
-      setMessage("Sync done.");
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
+      const result = await syncNow();
+      setMessage(result.ok ? "Sync done." : `Sync failed: ${result.error ?? "unknown error"}`);
     } finally {
       setBusy(false);
     }
   };
 
   const diagnostics = getDiagnostics();
-  const statusText =
-    snapshot.error && snapshot.configured
+  const statusText = snapshot.error
+    ? snapshot.configured
       ? "Could not connect — check the URL and token, then try again."
-      : snapshot.configured
-        ? `Connected to ${diagnostics.urlHost ?? "Turso"} · Synced`
-        : null;
+      : snapshot.error
+    : snapshot.configured
+      ? `Connected to ${diagnostics.urlHost ?? "Turso"} · Synced`
+      : null;
 
   return shell(
     "Database & sync",
