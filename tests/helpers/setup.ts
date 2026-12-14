@@ -35,3 +35,38 @@ export async function createTemplate(page: Page, name: string): Promise<void> {
   await expect(page).toHaveURL(/\/schedule\/templates\/edit\?id=/);
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+// Aria-label used by the apply month grid for a date (formatSheetDate).
+export function applyDayLabel(d: Date): string {
+  return `${WEEKDAY_NAMES[d.getDay()]}, ${MONTH_NAMES[d.getMonth()]!.slice(0, 3)} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+export function addDays(d: Date, days: number): Date {
+  const out = new Date(d);
+  out.setDate(out.getDate() + days);
+  return out;
+}

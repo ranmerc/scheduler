@@ -4,6 +4,16 @@
 > `1d3377a`, `1e7b187`). Deviations from the original draft are noted inline:
 > no seeding (DB starts empty), no delete UI/actions, discard does **not**
 > delete the template (editors warn only), listing cards link to edit.
+>
+> **Apply layer (2026-12-14):** template-calendar apply flow implemented —
+> `/schedule/apply` (month grid → day sheet → template picker → repeat),
+> home page reads the DB, `data.json` deleted. `schedule_series` is part of
+> the initial schema (`SCHEMA_VERSION = 1`), not a version-2 migration —
+> pre-release, so there is no deployed database to migrate; the usual
+> `user_version` gate still applies. Remove/apply is series-wise (no
+> per-occurrence exception rows).
+> Recurrence (none/daily/weekly/monthly/yearly, COUNT/UNTIL limits) lives in
+> pure `src/db/recurrence.ts`; see `src/app/schedule/apply/FLOW.md`.
 
 ## Goal
 
@@ -67,8 +77,11 @@ Consequences:
 
 ## Data model
 
-Three tables. PKs and FKs are required; no CHECK/UNIQUE constraints — validation
-is application-level (Zod). No `sort_order`.
+Five tables. PKs and FKs are required; no CHECK/UNIQUE constraints — validation
+is application-level (Zod). No `sort_order`. The two apply tables below are
+part of the **initial** schema (`SCHEMA_VERSION = 1`): the app is pre-release,
+so they are defined in the v1 batch rather than as a v2 migration. Any local
+database created before this change must be reset (clear site data).
 
 ```sql
 CREATE TABLE IF NOT EXISTS categories (
@@ -103,6 +116,31 @@ CREATE INDEX IF NOT EXISTS blocks_category ON blocks (category_id);
 CREATE INDEX IF NOT EXISTS categories_created ON categories (created_at);
 CREATE INDEX IF NOT EXISTS templates_created ON templates (created_at);
 ```
+
+-- Apply layer (template calendar). Dates are local YYYY-MM-DD text.
+CREATE TABLE IF NOT EXISTS schedule_series (
+id TEXT PRIMARY KEY,
+template_id TEXT NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
+start_date TEXT NOT NULL,
+freq TEXT NOT NULL, -- none|daily|weekly|monthly|yearly
+interval INTEGER NOT NULL,
+weekday_mask INTEGER, -- bitmask over JS weekday, weekly
+month_mode TEXT, -- day|weekday, monthly/yearly
+month_weekday TEXT, -- "ordinal:weekday", monthly/yearly
+until_date TEXT, -- UNTIL limit (exclusive with occurrences)
+occurrences INTEGER, -- COUNT limit
+created_at INTEGER NOT NULL,
+updated_at INTEGER NOT NULL
+);
+
+- Apply order: effective template for a date = occurring series with latest
+  `start_date` (ties: `created_at`, then `id`). Pure expansion in
+  `src/db/recurrence.ts` (`occursOn`, `effectiveForDate`); no stored
+  occurrences. Removal deletes the series, so all its occurrences go.
+- Migrations stay version-gated (`PRAGMA user_version`): the batch runs only
+  when the stored version is below `SCHEMA_VERSION`, then the version is
+  written. Pre-release the apply tables live in the v1 batch; once shipped,
+  schema changes get a real version bump.
 
 - `color` stores arbitrary `#RRGGBB`, not a fixed palette key. The preset grid
   writes the ten design hexes; the custom picker writes arbitrary hex.
@@ -238,6 +276,10 @@ Project-local only:
 4. **Turso sync**: credentials, push/pull loop, checkpoint, status; verify
    against Cloud and the local sync server.
 5. **PWA**: service worker for offline cold start (HTTPS required).
+6. **Apply layer (done 2026-12-14):** `/schedule/apply` month calendar,
+   day sheet, template picker, repeat editor; home page reads effective
+   template blocks from DB (`data.json` deleted); `schedule_series` is part
+   of the initial v1 schema (series-wise apply/remove).
 
 ## Verification
 
@@ -264,7 +306,8 @@ Project-local only:
 
 ## Non-goals (this pass)
 
-- Home-page data migration (still `data.json`).
+- ~~Home-page data migration (still `data.json`).~~ **Done 2026-12-14:** Home
+  reads DB; `data.json` deleted.
 - Template detail/edit UI, block delete UI, category delete UI.
 - Multi-user auth.
 - TanStack DB, IndexedDB collections, custom sync engine.

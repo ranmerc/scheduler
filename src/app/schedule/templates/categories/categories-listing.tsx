@@ -8,7 +8,7 @@ import CategoryCard from "@/components/schedule/category-card";
 import ListingBottomBar from "@/components/schedule/listing-bottom-bar";
 import TemplatesTopBar from "@/components/schedule/templates-top-bar";
 import { useCategories } from "@/db/hooks";
-import CategoriesShell from "./categories-shell";
+import ScreenShell from "@/components/schedule/screen-shell";
 
 // Categories listing (/schedule/templates/categories): heading + plus
 // (→ /new), rows = swatch + name + chevron (→ edit), bottom back bar (→ home).
@@ -24,7 +24,7 @@ function CategoriesListingInner() {
   };
 
   return (
-    <CategoriesShell>
+    <ScreenShell>
       <TemplatesTopBar
         title="Categories"
         addLabel="New category"
@@ -76,7 +76,7 @@ function CategoriesListingInner() {
         )}
       </Box>
       <ListingBottomBar onBack={exit} />
-    </CategoriesShell>
+    </ScreenShell>
   );
 }
 

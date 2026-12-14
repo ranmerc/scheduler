@@ -245,7 +245,10 @@ export default function BlockEditor({
           aria-label="Save block"
           disabled={!canSave}
           onClick={() => void submit()}
-          style={{ background: "#ffffff", border: "1px solid #424242" }}
+          style={{
+            background: canSave ? "#ffffff" : "#262626",
+            border: "1px solid #424242",
+          }}
         >
           <svg
             viewBox="0 0 24 24"
@@ -253,7 +256,7 @@ export default function BlockEditor({
             style={{ width: 24, height: 24, display: "block" }}
             aria-hidden
           >
-            <path d={CHECK_ICON_PATH} fill="#000000" />
+            <path d={CHECK_ICON_PATH} fill={canSave ? "#000000" : "#6b6b6b"} />
           </svg>
         </ActionIcon>
       </Group>

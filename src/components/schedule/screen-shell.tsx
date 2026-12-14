@@ -2,11 +2,12 @@
 
 import type { ReactNode } from "react";
 import { Box } from "@mantine/core";
-import { useVisualViewportHeight } from "../new/use-visual-viewport-height";
+import { useVisualViewportHeight } from "./use-visual-viewport-height";
 
-// Shared pinned shell for categories screens (listing + editor): black ground,
-// header pinned top, bottom bar (editor) pinned bottom, middle scrolls.
-export default function CategoriesShell({ children }: { children: ReactNode }) {
+// Shared pinned shell: black ground sized to the visible viewport, column
+// layout so the header stays top, the bottom bar bottom, and the middle
+// scrolls (or holds the not-found message above the back bar).
+export default function ScreenShell({ children }: { children: ReactNode }) {
   const viewportHeight = useVisualViewportHeight();
   return (
     <Box

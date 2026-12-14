@@ -32,6 +32,59 @@ export const blockInputSchema = z
     path: ["endMinutes"],
   });
 
+// Apply-layer series rule (template calendar). Field rules depend on freq:
+// weekly needs a non-empty weekday mask; monthly/yearly in weekday mode need
+// monthWeekday; exactly one of untilDate/occurrences may bound the series.
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_WEEKDAY_PATTERN = /^(-1|[1-5]):[0-6]$/;
+
+export const seriesRuleSchema = z
+  .object({
+    templateId: z.string().min(1, "Template is required"),
+    startDate: z.string().regex(DATE_PATTERN, "Use YYYY-MM-DD"),
+    freq: z.enum(["none", "daily", "weekly", "monthly", "yearly"]),
+    interval: z.number().int().min(1).max(999),
+    weekdayMask: z.number().int().min(1).max(127).nullable(),
+    monthMode: z.enum(["day", "weekday"]).nullable(),
+    monthWeekday: z.string().regex(MONTH_WEEKDAY_PATTERN).nullable(),
+    untilDate: z.string().regex(DATE_PATTERN).nullable(),
+    occurrences: z.number().int().min(1).nullable(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.freq === "weekly" && !value.weekdayMask) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Pick at least one day of the week",
+        path: ["weekdayMask"],
+      });
+    }
+    if (
+      (value.freq === "monthly" || value.freq === "yearly") &&
+      value.monthMode === "weekday" &&
+      !value.monthWeekday
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Pick a week of the month",
+        path: ["monthWeekday"],
+      });
+    }
+    if (value.untilDate && value.occurrences != null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Use either an end date or a count, not both",
+        path: ["untilDate"],
+      });
+    }
+    if (value.untilDate && value.untilDate < value.startDate) {
+      ctx.addIssue({
+        code: "custom",
+        message: "End date must be on or after the start date",
+        path: ["untilDate"],
+      });
+    }
+  });
+
 export function normalizeHex(value: string): string {
   const trimmed = value.trim();
   const withHash = trimmed.startsWith("#") ? trimmed : `#${trimmed}`;

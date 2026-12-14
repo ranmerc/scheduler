@@ -63,3 +63,21 @@ export function templateBlockItem(row: BlockRow): TemplateBlockItem {
     endMinutes: row.end_minutes,
   };
 }
+
+// Apply layer row (schedule_series). Dates are local YYYY-MM-DD text.
+// Nullable rule columns mirror SeriesRule in ./recurrence (freq drives
+// which are meaningful).
+export type SeriesRow = {
+  id: string;
+  template_id: string;
+  start_date: string;
+  freq: string;
+  interval: number;
+  weekday_mask: number | null;
+  month_mode: string | null;
+  month_weekday: string | null;
+  until_date: string | null;
+  occurrences: number | null;
+  created_at: number;
+  updated_at: number;
+};

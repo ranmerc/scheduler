@@ -1,5 +1,6 @@
 import { ensureDb, queryAll, queryGet } from "./client";
-import type { TemplateRow } from "./types";
+import type { SeriesLike } from "./recurrence";
+import type { SeriesRow, TemplateRow } from "./types";
 import {
   categoryItem,
   templateBlockItem,
@@ -74,4 +75,32 @@ export async function getTemplate(id: string): Promise<TemplateRow | null> {
     "SELECT id, name, created_at, updated_at FROM templates WHERE id = ?",
     id,
   );
+}
+
+const SERIES_COLUMNS =
+  "id, template_id, start_date, freq, interval, weekday_mask, month_mode, month_weekday, until_date, occurrences, created_at, updated_at";
+
+function seriesFromRow(row: SeriesRow): SeriesLike {
+  return {
+    id: row.id,
+    templateId: row.template_id,
+    startDate: row.start_date,
+    freq: row.freq as SeriesLike["freq"],
+    interval: row.interval,
+    weekdayMask: row.weekday_mask,
+    monthMode: row.month_mode as SeriesLike["monthMode"],
+    monthWeekday: row.month_weekday,
+    untilDate: row.until_date,
+    occurrences: row.occurrences,
+    createdAt: row.created_at,
+  };
+}
+
+export async function listSeries(): Promise<SeriesLike[]> {
+  const db = await ensureDb();
+  const rows = await queryAll<SeriesRow>(
+    db,
+    `SELECT ${SERIES_COLUMNS} FROM schedule_series ORDER BY start_date ASC, created_at ASC, id ASC`,
+  );
+  return rows.map(seriesFromRow);
 }

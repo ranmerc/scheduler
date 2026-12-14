@@ -7,7 +7,7 @@ import { EVENT_COLORS } from "@/components/schedule/time-block";
 import { createCategory } from "@/db/mutations";
 import { queryKeys } from "@/db/hooks";
 import { hasBlockDraft } from "@/db/block-return";
-import CategoriesShell from "../categories-shell";
+import ScreenShell from "@/components/schedule/screen-shell";
 import CategoryEditor from "../category-editor";
 
 function NewCategoryContent() {
@@ -38,10 +38,10 @@ function NewCategoryContent() {
 
 export default function NewCategoryPage() {
   return (
-    <CategoriesShell>
+    <ScreenShell>
       <Suspense fallback={null}>
         <NewCategoryContent />
       </Suspense>
-    </CategoriesShell>
+    </ScreenShell>
   );
 }

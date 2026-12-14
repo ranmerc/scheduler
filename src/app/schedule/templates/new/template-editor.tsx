@@ -22,7 +22,7 @@ import { createBlock, createTemplate, renameTemplate, updateBlock } from "@/db/m
 import { takeBlockDraft } from "@/db/block-return";
 import BlockEditor from "./block-editor";
 import TemplateLanding from "./template-landing";
-import { useVisualViewportHeight } from "./use-visual-viewport-height";
+import { useVisualViewportHeight } from "@/components/schedule/use-visual-viewport-height";
 
 type BlockTarget = {
   mode: "create" | "edit";

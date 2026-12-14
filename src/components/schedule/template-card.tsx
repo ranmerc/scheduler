@@ -7,13 +7,15 @@ type TemplateCardProps = {
 };
 
 // One created template row in the listing: name, meta line, chevron right.
-// Same outline as blocks (1px #424242, 12px radius). `color` (dominant/first
-// category) exists for future use — no visual treatment in design.
+// Same outline as blocks (1px #424242, 12px radius). Without `onClick` it is
+// a read-only display (repeat step): no button role and no chevron, so it
+// does not advertise navigation that is not there.
 export default function TemplateCard({ name, meta, onClick }: TemplateCardProps) {
+  const interactive = Boolean(onClick);
   return (
     <Box
-      component="button"
-      type="button"
+      component={interactive ? "button" : "div"}
+      type={interactive ? "button" : undefined}
       px={14}
       py={14}
       onClick={onClick}
@@ -36,22 +38,24 @@ export default function TemplateCard({ name, meta, onClick }: TemplateCardProps)
             {meta}
           </Text>
         </Stack>
-        <svg
-          viewBox="0 0 24 24"
-          width={18}
-          height={18}
-          fill="none"
-          style={{ display: "block", flex: "none", color: "#c9c9c9" }}
-          aria-hidden
-        >
-          <path
-            d="M9 6l6 6-6 6"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        {interactive ? (
+          <svg
+            viewBox="0 0 24 24"
+            width={18}
+            height={18}
+            fill="none"
+            style={{ display: "block", flex: "none", color: "#c9c9c9" }}
+            aria-hidden
+          >
+            <path
+              d="M9 6l6 6-6 6"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        ) : null}
       </Group>
     </Box>
   );

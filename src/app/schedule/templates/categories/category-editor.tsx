@@ -150,7 +150,10 @@ export default function CategoryEditor({
           aria-label="Save category"
           disabled={!isValid || isSubmitting}
           onClick={() => void submit()}
-          style={{ background: "#ffffff", border: "1px solid #424242" }}
+          style={{
+            background: !isValid || isSubmitting ? "#262626" : "#ffffff",
+            border: "1px solid #424242",
+          }}
         >
           <svg
             viewBox="0 0 24 24"
@@ -158,7 +161,7 @@ export default function CategoryEditor({
             style={{ width: 24, height: 24, display: "block" }}
             aria-hidden
           >
-            <path d={CHECK_ICON_PATH} fill="#000000" />
+            <path d={CHECK_ICON_PATH} fill={!isValid || isSubmitting ? "#6b6b6b" : "#000000"} />
           </svg>
         </ActionIcon>
       </Group>

@@ -1,6 +1,5 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import HomeSchedule from "./home-schedule";
 
 export default function Home() {
-  return "hello";
+  return <HomeSchedule />;
 }

@@ -7,8 +7,10 @@ import {
   listTemplateSummaries,
   listBlocksForTemplate,
   getTemplate,
+  listSeries,
 } from "./queries";
 import type { CategoryItem, TemplateBlockItem, TemplateRow, TemplateSummary } from "./types";
+import type { SeriesLike } from "./recurrence";
 
 export const queryKeys = {
   categories: ["db", "categories"] as const,
@@ -16,6 +18,7 @@ export const queryKeys = {
   templates: ["db", "templates"] as const,
   template: (id: string) => ["db", "templates", id] as const,
   templateBlocks: (templateId: string) => ["db", "templates", templateId, "blocks"] as const,
+  series: ["db", "schedule-series"] as const,
 };
 
 export function useCategories(): {
@@ -77,4 +80,16 @@ export function useTemplateBlocks(templateId: string | null): {
     enabled: templateId !== null && templateId.length > 0,
   });
   return { blocks: query.data ?? [], isPending: query.isPending };
+}
+
+export function useSeries(): {
+  series: SeriesLike[];
+  isPending: boolean;
+  error: Error | null;
+} {
+  const query = useQuery<SeriesLike[], Error>({
+    queryKey: queryKeys.series,
+    queryFn: listSeries,
+  });
+  return { series: query.data ?? [], isPending: query.isPending, error: query.error };
 }

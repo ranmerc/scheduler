@@ -2,6 +2,7 @@
 
 Routes: **`/schedule/templates/new`** (create) and
 **`/schedule/templates/edit?id=…`** (same editor, existing template).
+Unknown edit ids render `Template not found.` with header + bottom back.
 One page, three steps (`step` state in `template-editor.tsx`:
 `"name" | "creator" | "block"`). All steps share the pinned
 visual-viewport shell (header pinned top, bottom bar pinned bottom above

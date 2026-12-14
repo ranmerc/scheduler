@@ -16,7 +16,7 @@ import {
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
-import { useVisualViewportHeight } from "@/app/schedule/templates/new/use-visual-viewport-height";
+import { useVisualViewportHeight } from "@/components/schedule/use-visual-viewport-height";
 import {
   clearCredentials,
   getCredentials,

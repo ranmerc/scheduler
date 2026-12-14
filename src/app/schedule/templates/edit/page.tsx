@@ -1,9 +1,11 @@
 "use client";
 
 import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { Box, Group, Loader, Text } from "@mantine/core";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Box, Group, Loader } from "@mantine/core";
 import { useTemplate } from "@/db/hooks";
+import NotFoundScreen from "@/components/schedule/not-found-screen";
+import ScreenShell from "@/components/schedule/screen-shell";
 import TemplateEditor from "../new/template-editor";
 
 // Edit template (?id=…): query param (not [id]) because output:"export"
@@ -11,15 +13,17 @@ import TemplateEditor from "../new/template-editor";
 function EditTemplateContent() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id") ?? "";
+  const router = useRouter();
   const { template, isPending } = useTemplate(id);
 
   if (!id || (!template && !isPending)) {
     return (
-      <Box px={16} py={24}>
-        <Text fz={16} lh={1.4} c="#c9c9c9" style={{ margin: 0 }}>
-          Template not found.
-        </Text>
-      </Box>
+      <ScreenShell>
+        <NotFoundScreen
+          message="Template not found."
+          onBack={() => router.push("/schedule/templates")}
+        />
+      </ScreenShell>
     );
   }
 

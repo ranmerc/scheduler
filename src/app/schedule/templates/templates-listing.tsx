@@ -7,7 +7,7 @@ import TemplateCard from "@/components/schedule/template-card";
 import TemplatesTopBar from "@/components/schedule/templates-top-bar";
 import { formatDuration } from "@/components/schedule/template-data";
 import { useTemplateSummaries } from "@/db/hooks";
-import { useVisualViewportHeight } from "./new/use-visual-viewport-height";
+import { useVisualViewportHeight } from "@/components/schedule/use-visual-viewport-height";
 
 function metaFor(blockCount: number, totalMinutes: number): string {
   const noun = blockCount === 1 ? "block" : "blocks";

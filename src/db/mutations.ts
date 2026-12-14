@@ -1,8 +1,16 @@
 import { ensureDb, execute, queryGet } from "./client";
 import { requestPush } from "./sync";
-import { blockInputSchema, categoryInputSchema, nameSchema, normalizeHex, slugify } from "./schema";
+import {
+  blockInputSchema,
+  categoryInputSchema,
+  nameSchema,
+  normalizeHex,
+  seriesRuleSchema,
+  slugify,
+} from "./schema";
 import type { CategoryItem } from "./types";
 import { getCategory } from "./queries";
+import type { SeriesRule } from "./recurrence";
 
 async function uniqueCategoryId(name: string): Promise<string> {
   const db = await ensureDb();
@@ -139,5 +147,42 @@ export async function updateBlock(
     Date.now(),
     id,
   );
+  void requestPush();
+}
+
+// Apply layer: a series is one template assignment from start_date.
+// Removal deletes the whole series (all occurrences); "Change template"
+// deletes the occurring series and creates the new one.
+export async function createSeries(rule: SeriesRule): Promise<string> {
+  const parsed = seriesRuleSchema.parse(rule);
+  const db = await ensureDb();
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  await execute(
+    db,
+    `INSERT INTO schedule_series
+     (id, template_id, start_date, freq, interval, weekday_mask, month_mode,
+      month_weekday, until_date, occurrences, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id,
+    parsed.templateId,
+    parsed.startDate,
+    parsed.freq,
+    parsed.interval,
+    parsed.weekdayMask,
+    parsed.monthMode,
+    parsed.monthWeekday,
+    parsed.untilDate,
+    parsed.occurrences,
+    now,
+    now,
+  );
+  void requestPush();
+  return id;
+}
+
+export async function deleteSeries(id: string): Promise<void> {
+  const db = await ensureDb();
+  await execute(db, "DELETE FROM schedule_series WHERE id = ?", id);
   void requestPush();
 }

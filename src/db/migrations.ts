@@ -33,4 +33,24 @@ export const MIGRATIONS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS blocks_category ON blocks (category_id)`,
   `CREATE INDEX IF NOT EXISTS categories_created ON categories (created_at)`,
   `CREATE INDEX IF NOT EXISTS templates_created ON templates (created_at)`,
+  // Apply layer (template calendar): a series assigns a template from
+  // start_date with a recurrence rule. Applying/removing is always
+  // series-wise; there are no per-occurrence exceptions. Part of the
+  // initial schema — see the header. Dates are local YYYY-MM-DD text.
+  `CREATE TABLE IF NOT EXISTS schedule_series (
+    id TEXT PRIMARY KEY,
+    template_id TEXT NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
+    start_date TEXT NOT NULL,
+    freq TEXT NOT NULL,
+    interval INTEGER NOT NULL,
+    weekday_mask INTEGER,
+    month_mode TEXT,
+    month_weekday TEXT,
+    until_date TEXT,
+    occurrences INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS schedule_series_template
+    ON schedule_series (template_id, start_date)`,
 ];

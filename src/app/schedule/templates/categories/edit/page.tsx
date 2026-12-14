@@ -3,12 +3,12 @@
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Box, Group, Loader, Text } from "@mantine/core";
-import { useCategory } from "@/db/hooks";
-import { queryKeys } from "@/db/hooks";
+import { Box, Group, Loader } from "@mantine/core";
+import { queryKeys, useCategory } from "@/db/hooks";
 import { updateCategory } from "@/db/mutations";
 import { hasBlockDraft } from "@/db/block-return";
-import CategoriesShell from "../categories-shell";
+import NotFoundScreen from "@/components/schedule/not-found-screen";
+import ScreenShell from "@/components/schedule/screen-shell";
 import CategoryEditor from "../category-editor";
 
 // Edit category (/schedule/templates/categories/edit?id=sleep): prefilled
@@ -27,13 +27,7 @@ function EditCategoryContent() {
   const { category, isPending } = useCategory(id);
 
   if (!id || (!category && !isPending)) {
-    return (
-      <Box px={16} py={24}>
-        <Text fz={16} lh={1.4} c="#c9c9c9" style={{ margin: 0 }}>
-          Category not found.
-        </Text>
-      </Box>
-    );
+    return <NotFoundScreen message="Category not found." onBack={exit} />;
   }
 
   if (!category) {
@@ -63,10 +57,10 @@ function EditCategoryContent() {
 
 export default function EditCategoryPage() {
   return (
-    <CategoriesShell>
+    <ScreenShell>
       <Suspense fallback={null}>
         <EditCategoryContent />
       </Suspense>
-    </CategoriesShell>
+    </ScreenShell>
   );
 }

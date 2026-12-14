@@ -2,7 +2,7 @@
 
 Routes under **`/schedule/templates/categories`** (Doop page `oXNIFNB1d0`,
 frames `x-WgCoeQ4c` listing, `WhK_wgGg-0` create, `ccfwrPN-k0` edit).
-All screens share the pinned visual-viewport shell (`CategoriesShell`:
+All screens share the pinned visual-viewport shell (`ScreenShell`:
 black, header top, bottom bar bottom, middle scrolls).
 
 Persistence is the local Turso-sync DB (`src/db/`): categories are rows
@@ -45,7 +45,8 @@ no seeding.
   restored; otherwise they push the listing.
 - Edit uses `?id=` (not `[id]`) because the app builds with
   `output: "export"` and categories live in the local database. Unknown id
-  shows `Category not found.`
+  shows `Category not found.` with the shared `NotFoundScreen` chrome
+  (header + bottom back bar) so it is not a dead end.
 
 ## State
 
