@@ -104,6 +104,42 @@ test.describe("templates and blocks", () => {
     await page.getByLabel("Save block").click();
     await expect(page.getByText("KeptDraft")).toBeVisible();
   });
+  test("edit detour via Manage categories returns to Edit block, no duplicate", async ({
+    page,
+  }) => {
+    await createCategory(page, "FocusCat");
+    await createTemplate(page, "Workday");
+    await page.getByLabel("Add block").click();
+    await page.getByLabel("Title").fill("Deep work");
+    await page.getByLabel("Save block").click();
+    await expect(page.getByText("Deep work")).toBeVisible();
+
+    await page.getByText("Deep work").click();
+    await expect(page.getByRole("heading", { name: "Edit block" })).toBeVisible();
+    await page.getByRole("button", { name: "Manage categories" }).click();
+    await expect(page).toHaveURL(/\/schedule\/templates\/categories\?returnTo=block$/);
+    await page.goBack();
+
+    await expect(page.getByRole("heading", { name: "Edit block" })).toBeVisible();
+    await page.getByLabel("Save block").click();
+    await expect(page.getByText("Deep work")).toHaveCount(1);
+  });
+
+  test("restored draft is cleared after save; next form is empty", async ({ page }) => {
+    await createTemplate(page, "NoCats2");
+    await page.getByLabel("Add block").click();
+    await page.getByLabel("Title").fill("OnceDraft");
+    await page.getByRole("button", { name: "Create a category" }).click();
+    await page.getByLabel("Category name").fill("DraftCat2");
+    await page.getByLabel("Save category").click();
+    await expect(page.getByLabel("Title")).toHaveValue("OnceDraft");
+    await page.getByLabel("Save block").click();
+    await expect(page.getByText("OnceDraft")).toBeVisible();
+
+    await page.getByLabel("Add block").click();
+    await expect(page.getByRole("heading", { name: "New block" })).toBeVisible();
+    await expect(page.getByLabel("Title")).toHaveValue("");
+  });
 
   test("populated block editor shows Manage categories link to the listing", async ({ page }) => {
     await createCategory(page, "FocusCat");

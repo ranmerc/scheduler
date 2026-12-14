@@ -4,6 +4,7 @@
 export type BlockDraftReturn = {
   values: { title: string; start: string; end: string; categoryId: string };
   mode: "create" | "edit";
+  blockId?: string;
 };
 
 const KEY = "scheduler.blockDraftReturn";

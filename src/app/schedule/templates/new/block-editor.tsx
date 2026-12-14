@@ -17,6 +17,7 @@ import { timeToMinutes } from "@/db/schema";
 
 type BlockEditorProps = {
   mode: "create" | "edit";
+  blockId?: string;
   initialValues: BlockValues;
   onSave: (values: {
     title: string;
@@ -30,7 +31,13 @@ type BlockEditorProps = {
 const BACK_ICON_PATH = "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z";
 const CHECK_ICON_PATH = "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
 
-export default function BlockEditor({ mode, initialValues, onSave, onBack }: BlockEditorProps) {
+export default function BlockEditor({
+  mode,
+  blockId,
+  initialValues,
+  onSave,
+  onBack,
+}: BlockEditorProps) {
   const router = useRouter();
   const { categories, isPending } = useCategories();
   const {
@@ -64,7 +71,11 @@ export default function BlockEditor({ mode, initialValues, onSave, onBack }: Blo
   };
 
   const goToCategories = (target: "list" | "new") => {
-    stashBlockDraft({ values: getValues(), mode });
+    stashBlockDraft({
+      values: getValues(),
+      mode,
+      blockId: mode === "edit" ? blockId : undefined,
+    });
     router.push(
       target === "new"
         ? "/schedule/templates/categories/new?returnTo=block"

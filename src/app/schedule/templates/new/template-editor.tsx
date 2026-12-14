@@ -45,7 +45,7 @@ export default function TemplateEditor({
   // Consume a stashed block draft exactly once, during first render, so the
   // restored block step gets deterministic initial values (an effect-based
   // reset raced remounts and lost the draft).
-  const [restoredDraft] = useState(() => (routeId ? takeBlockDraft() : null));
+  const [restoredDraft, setRestoredDraft] = useState(() => (routeId ? takeBlockDraft() : null));
   const [step, setStep] = useState<"name" | "creator" | "block">(() =>
     routeId ? (restoredDraft ? "block" : "creator") : "name",
   );
@@ -53,7 +53,11 @@ export default function TemplateEditor({
   const [templateId] = useState<string | null>(routeId ?? null);
   const viewportHeight = useVisualViewportHeight();
   const [blockTarget, setBlockTarget] = useState<BlockTarget | null>(() =>
-    routeId && restoredDraft ? { mode: "create" } : null,
+    routeId && restoredDraft
+      ? restoredDraft.mode === "edit" && restoredDraft.blockId
+        ? { mode: "edit", id: restoredDraft.blockId }
+        : { mode: "create" }
+      : null,
   );
   const { categories } = useCategories();
   const { blocks: dbBlocks } = useTemplateBlocks(templateId);
@@ -112,8 +116,11 @@ export default function TemplateEditor({
         <BlockEditor
           key={`${blockTarget.mode}-${blockTarget.id ?? "new"}-${blockTarget.presetStart ?? ""}-${blockTarget.presetEnd ?? ""}`}
           mode={blockTarget.mode}
+          blockId={blockTarget.mode === "edit" ? blockTarget.id : undefined}
           initialValues={
-            restoredDraft && blockTarget.mode === "create"
+            restoredDraft &&
+            ((restoredDraft.mode === "edit" && blockTarget.mode === "edit") ||
+              (restoredDraft.mode === "create" && blockTarget.mode === "create"))
               ? restoredDraft.values.categoryId
                 ? restoredDraft.values
                 : { ...restoredDraft.values, categoryId: defaultCategoryId }
@@ -144,10 +151,12 @@ export default function TemplateEditor({
               await createBlock(templateId, values);
             }
             await invalidateTemplate();
+            setRestoredDraft(null);
             setBlockTarget(null);
             setStep("creator");
           }}
           onBack={() => {
+            setRestoredDraft(null);
             setBlockTarget(null);
             setStep("creator");
           }}
