@@ -48,6 +48,8 @@ export class DbUnavailableError extends Error {
   }
 }
 
+// Why isolation is required + where COOP/COEP headers come from per
+// environment: see the header comment in next.config.ts.
 function assertIsolated(): void {
   if (typeof window === "undefined" || !window.crossOriginIsolated) {
     throw new DbUnavailableError(

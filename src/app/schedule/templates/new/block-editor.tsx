@@ -12,7 +12,7 @@ import NameField from "@/components/schedule/name-field";
 import TimeField from "@/components/schedule/time-field";
 import { blockSchema, type BlockValues } from "@/components/schedule/schedule-schema";
 import { useCategories } from "@/db/hooks";
-import { stashBlockDraft, takeBlockDraft } from "@/db/block-return";
+import { stashBlockDraft } from "@/db/block-return";
 import { timeToMinutes } from "@/db/schema";
 
 type BlockEditorProps = {
@@ -38,7 +38,7 @@ export default function BlockEditor({ mode, initialValues, onSave, onBack }: Blo
     handleSubmit,
     control,
     getValues,
-    reset,
+    setValue,
     formState: { errors, isValid, isDirty },
   } = useForm<BlockValues>({
     resolver: zodResolver(blockSchema),
@@ -47,10 +47,16 @@ export default function BlockEditor({ mode, initialValues, onSave, onBack }: Blo
   });
   const [discardOpen, setDiscardOpen] = useState(false);
 
+  // Categories load async; if the form mounted with an empty categoryId
+  // (fresh create before load, or a restored draft stashed while no
+  // categories existed), adopt the first category once available.
+  const firstCategoryId = categories[0]?.id;
   useEffect(() => {
-    const draft = takeBlockDraft();
-    if (draft) reset(draft.values);
-  }, [reset]);
+    if (!firstCategoryId) return;
+    if (!getValues("categoryId")) {
+      setValue("categoryId", firstCategoryId, { shouldValidate: true });
+    }
+  }, [firstCategoryId, getValues, setValue]);
 
   const handleBack = () => {
     if (isDirty) setDiscardOpen(true);

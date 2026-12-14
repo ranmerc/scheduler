@@ -19,7 +19,7 @@ import {
 } from "@/components/schedule/template-data";
 import { useCategories, useTemplate, useTemplateBlocks, queryKeys } from "@/db/hooks";
 import { createBlock, createTemplate, renameTemplate, updateBlock } from "@/db/mutations";
-import { hasBlockDraft } from "@/db/block-return";
+import { takeBlockDraft } from "@/db/block-return";
 import BlockEditor from "./block-editor";
 import TemplateLanding from "./template-landing";
 import { useVisualViewportHeight } from "./use-visual-viewport-height";
@@ -42,14 +42,18 @@ export default function TemplateEditor({
 }: TemplateEditorProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  // Consume a stashed block draft exactly once, during first render, so the
+  // restored block step gets deterministic initial values (an effect-based
+  // reset raced remounts and lost the draft).
+  const [restoredDraft] = useState(() => (routeId ? takeBlockDraft() : null));
   const [step, setStep] = useState<"name" | "creator" | "block">(() =>
-    routeId ? (hasBlockDraft() ? "block" : "creator") : "name",
+    routeId ? (restoredDraft ? "block" : "creator") : "name",
   );
   const [name, setName] = useState(initialName);
   const [templateId] = useState<string | null>(routeId ?? null);
   const viewportHeight = useVisualViewportHeight();
   const [blockTarget, setBlockTarget] = useState<BlockTarget | null>(() =>
-    routeId && hasBlockDraft() ? { mode: "create" } : null,
+    routeId && restoredDraft ? { mode: "create" } : null,
   );
   const { categories } = useCategories();
   const { blocks: dbBlocks } = useTemplateBlocks(templateId);
@@ -109,24 +113,28 @@ export default function TemplateEditor({
           key={`${blockTarget.mode}-${blockTarget.id ?? "new"}-${blockTarget.presetStart ?? ""}-${blockTarget.presetEnd ?? ""}`}
           mode={blockTarget.mode}
           initialValues={
-            blockTarget.mode === "edit" && blockTarget.id != null
-              ? (() => {
-                  const found = dbBlocks.find((b) => b.id === blockTarget.id);
-                  return found
-                    ? {
-                        title: found.title,
-                        start: formatClockForInput(found.startMinutes),
-                        end: formatClockForInput(found.endMinutes),
-                        categoryId: found.categoryId,
-                      }
-                    : { title: "", start: "00:00", end: "06:00", categoryId: defaultCategoryId };
-                })()
-              : {
-                  title: "",
-                  start: blockTarget.presetStart ?? "00:00",
-                  end: blockTarget.presetEnd ?? "06:00",
-                  categoryId: defaultCategoryId,
-                }
+            restoredDraft && blockTarget.mode === "create"
+              ? restoredDraft.values.categoryId
+                ? restoredDraft.values
+                : { ...restoredDraft.values, categoryId: defaultCategoryId }
+              : blockTarget.mode === "edit" && blockTarget.id != null
+                ? (() => {
+                    const found = dbBlocks.find((b) => b.id === blockTarget.id);
+                    return found
+                      ? {
+                          title: found.title,
+                          start: formatClockForInput(found.startMinutes),
+                          end: formatClockForInput(found.endMinutes),
+                          categoryId: found.categoryId,
+                        }
+                      : { title: "", start: "00:00", end: "06:00", categoryId: defaultCategoryId };
+                  })()
+                : {
+                    title: "",
+                    start: blockTarget.presetStart ?? "00:00",
+                    end: blockTarget.presetEnd ?? "06:00",
+                    categoryId: defaultCategoryId,
+                  }
           }
           onSave={async (values) => {
             if (!templateId) return;
