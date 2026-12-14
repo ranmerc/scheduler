@@ -1,5 +1,10 @@
 # Scheduler — Data Layer Plan
 
+> **Status:** implemented in `ff07a29` (+ E2E suite `bb4d734`, review fixes
+> `1d3377a`, `1e7b187`). Deviations from the original draft are noted inline:
+> no seeding (DB starts empty), no delete UI/actions, discard does **not**
+> delete the template (editors warn only), listing cards link to edit.
+
 ## Goal
 
 Replace the hardcoded/in-memory schedule data with a real database for the
@@ -105,12 +110,10 @@ CREATE INDEX IF NOT EXISTS templates_created ON templates (created_at);
   from luminance.
 - `start_minutes` / `end_minutes`: minutes from midnight. `07:15 = 435`,
   `24:00 = 1440`.
-- Category order: `ORDER BY created_at ASC, id ASC`. Seed categories use
-  `Date.now() + index` at first seed so the design order is preserved and new
-  categories append.
+- Category order: `ORDER BY created_at ASC, id ASC` (no seeding; the DB
+  starts empty and categories append in creation order).
 - Template listing meta is computed with a `LEFT JOIN` over blocks; not stored.
-- `PRAGMA foreign_keys = ON` after connect. Discard also deletes child blocks
-  explicitly; do not rely only on cascade.
+- `PRAGMA foreign_keys = ON` after connect.
 - IDs: categories use a slug with collision suffix; templates/blocks use
   `crypto.randomUUID()`.
 
@@ -121,11 +124,10 @@ src/db/
   types.ts          # row types
   schema.ts         # Zod schemas (field validation)
   migrations.ts     # ordered CREATE TABLE/INDEX statements
-  client.ts         # singleton connect, PRAGMA, migrate, seed
+  client.ts         # singleton connect, PRAGMA, versioned migrate
   credentials.ts    # localStorage URL/token + warning state
   queries.ts        # list/get categories, templates, blocks
-  mutations.ts      # create/update/delete + requestPush()
-  seed.ts           # initial category rows
+  mutations.ts      # create/update + requestPush()
   sync.ts           # push/pull/checkpoint loop, status, invalidation hook
 src/components/
   providers.tsx     # DB provider + QueryClientProvider
@@ -156,9 +158,8 @@ triggers a page reload. This needs a quick verification during implementation.
 - `checkpoint()` when `stats().mainWalSize` exceeds ~1MB and on idle.
 - `stats()` only when a sync URL is configured; hide/disable in local-only mode.
 - Conflict resolution is last-push-wins; single user, no manual merge UI.
-- Seed only after an initial pull if `categories` is still empty. Seed IDs are
-  fixed (`sleep`, `freshen`, …) so multiple devices converge.
-- Deletes: hard delete locally; Turso Sync propagates them.
+- No seeding and no delete actions currently; Turso Sync propagates rows.
+  (Deletes remain a non-goal — see below.)
 
 ## Routes and UI
 
@@ -168,11 +169,13 @@ triggers a page reload. This needs a quick verification during implementation.
 - Block editor: category options from DB; value is `categoryId`; swatch uses
   the category hex; `TimeBlock` uses hex + foreground resolver.
 - Template new flow:
-  1. name submit inserts the `templates` row (update name on revisit);
+  1. name submit inserts the `templates` row (update name on revisit) and
+     redirects to `/schedule/templates/edit?id=…`;
   2. each block create/edit writes `blocks` immediately;
-  3. discard deletes blocks + template and returns home;
+  3. discard warnings live on the block/category editors only (dirty back);
+     the creator back exits plainly and deletes nothing;
   4. no final submit.
-- Templates listing reads rows + block meta; cards remain inert.
+- Templates listing reads rows + block meta; cards link to the edit page.
 - Empty template left by closing the tab after step 1 is accepted.
 
 ## Credentials and Doop UI
@@ -241,8 +244,8 @@ Project-local only:
 - `npm run typecheck`, `npm run lint`, `npm run build`.
 - Serve `out/` with COOP/COEP headers; confirm `crossOriginIsolated`.
 - Local-only: create/edit category; reload; restart browser; data persists.
-- Template: row created on name submit; blocks insert/update; discard cascades.
-- FK: invalid child rejected; template delete cascades blocks.
+- Template: row created on name submit; blocks insert/update immediately.
+- FK: invalid child rejected by `PRAGMA foreign_keys = ON`.
 - Sync: two clients pull/push against the local sync server; then Turso Cloud.
 - One-tab behavior: second tab shows a clear message, no crash.
 - Phone via Quick Tunnel after desktop verification.

@@ -11,7 +11,6 @@ const TimeField = forwardRef<HTMLInputElement, TimeFieldProps>(function TimeFiel
   return (
     <TextInput
       ref={ref}
-      aria-label="Time"
       placeholder={placeholder}
       autoComplete="off"
       inputMode="numeric"

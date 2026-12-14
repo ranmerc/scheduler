@@ -1,4 +1,9 @@
-// Ordered CREATE statements. PKs + FKs only; no CHECK/UNIQUE (app validates).
+// Ordered CREATE statements in a single migration batch. PKs + FKs only;
+// no CHECK/UNIQUE (app validates). Applied once, gated by
+// `PRAGMA user_version` — bump SCHEMA_VERSION and append statements here
+// for future schema changes; existing batches are never re-run.
+export const SCHEMA_VERSION = 1;
+
 export const MIGRATIONS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS categories (
     id TEXT PRIMARY KEY,

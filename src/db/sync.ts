@@ -3,10 +3,11 @@
 import { getCredentials, hasSyncUrl } from "./credentials";
 import { ensureDb, getReadyDb, isAccessHandleError, type Db } from "./client";
 
-export type SyncStatus = "idle" | "local-only" | "syncing" | "error" | "persistent-requested";
+export type SyncStatus = "idle" | "local-only" | "syncing" | "error";
 
 export type SyncSnapshot = {
   status: SyncStatus;
+  persistentRequested: boolean;
   lastPullAt: number | null;
   lastPushAt: number | null;
   pendingOps: number | null;
@@ -24,6 +25,7 @@ const PULL_INTERVAL_MS = 60_000;
 
 let snapshot: SyncSnapshot = {
   status: "idle",
+  persistentRequested: false,
   lastPullAt: null,
   lastPushAt: null,
   pendingOps: null,
@@ -63,6 +65,7 @@ export function getSyncSnapshot(): SyncSnapshot {
 // the first client render match before startSyncLoop() runs.
 const SERVER_SNAPSHOT: SyncSnapshot = {
   status: "idle",
+  persistentRequested: false,
   lastPullAt: null,
   lastPushAt: null,
   pendingOps: null,
@@ -179,7 +182,7 @@ async function requestPersistence(): Promise<void> {
     if (!already) {
       const granted = await storage.persist();
       if (granted) {
-        setSnapshot({ status: "persistent-requested" });
+        setSnapshot({ persistentRequested: true });
       }
     }
   } catch {

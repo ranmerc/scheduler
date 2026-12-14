@@ -12,6 +12,8 @@ type TemplateCardProps = {
 export default function TemplateCard({ name, meta, onClick }: TemplateCardProps) {
   return (
     <Box
+      component="button"
+      type="button"
       px={14}
       py={14}
       onClick={onClick}
@@ -20,6 +22,9 @@ export default function TemplateCard({ name, meta, onClick }: TemplateCardProps)
         border: "1px solid #424242",
         borderRadius: 12,
         cursor: onClick ? "pointer" : undefined,
+        width: "100%",
+        fontFamily: "inherit",
+        textAlign: "left",
       }}
     >
       <Group align="center" gap={14} wrap="nowrap">

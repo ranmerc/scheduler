@@ -35,9 +35,8 @@ test.describe("templates and blocks", () => {
     await expect(page.getByRole("heading", { name: "New block" })).toBeVisible();
 
     await page.getByLabel("Title").fill("Deep work");
-    const times = page.getByLabel("Time");
-    await times.nth(0).fill("09:00");
-    await times.nth(1).fill("11:00");
+    await page.getByLabel("Start", { exact: true }).fill("09:00");
+    await page.getByLabel("End", { exact: true }).fill("11:00");
     await page.getByLabel("Save block").click();
 
     await expect(page.getByRole("heading", { name: "Workday" })).toBeVisible();

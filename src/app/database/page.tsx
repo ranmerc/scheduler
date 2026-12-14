@@ -227,7 +227,9 @@ function DatabaseScreen() {
   const [remember, setRemember] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [savedOnce] = useState(() => (typeof window !== "undefined" ? getCredentials() : null));
+  const [savedOnce, setSavedOnce] = useState(() =>
+    typeof window !== "undefined" ? getCredentials() : null,
+  );
   const urlValue = url === "" && savedOnce ? savedOnce.url : url;
   const tokenValue = token === "" && savedOnce ? savedOnce.token : token;
   if (!mounted) {
@@ -437,6 +439,7 @@ function DatabaseScreen() {
   const handleDisconnect = () => {
     clearCredentials();
     credentialsChanged();
+    setSavedOnce(null);
     setUrl("");
     setToken("");
     setMessage("Disconnected. Data stays in the local database on this device.");

@@ -2,7 +2,7 @@
 
 import type { Database } from "@tursodatabase/sync-wasm/turbopack";
 import { getCredentials } from "./credentials";
-import { MIGRATIONS } from "./migrations";
+import { MIGRATIONS, SCHEMA_VERSION } from "./migrations";
 // The sync-wasm package creates a Worker at import time, which breaks static
 // prerendering. Load it lazily inside getDb() (browser only).
 export type Db = Database;
@@ -72,16 +72,29 @@ export async function getDb(): Promise<Db> {
       longPollTimeoutMs: 10_000,
       clientName: "scheduler",
     });
-    await db.exec("PRAGMA foreign_keys = ON");
-    for (const sql of MIGRATIONS) {
-      await db.exec(sql);
-    }
-    if (getCredentials()) {
-      try {
-        await db.pull();
-      } catch {
-        // Offline at first open: continue local-only.
+    try {
+      await db.exec("PRAGMA foreign_keys = ON");
+      const versionRow = await queryGet<{ user_version: number }>(db, "PRAGMA user_version").catch(
+        () => null,
+      );
+      if ((versionRow?.user_version ?? 0) < SCHEMA_VERSION) {
+        for (const sql of MIGRATIONS) {
+          await db.exec(sql);
+        }
+        await db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
       }
+      if (getCredentials()) {
+        try {
+          await db.pull();
+        } catch {
+          // Offline at first open: continue local-only.
+        }
+      }
+    } catch (error) {
+      // Release the OPFS access handle, otherwise the next connect
+      // falsely reports "another tab is using the database".
+      await db.close().catch(() => undefined);
+      throw error;
     }
     return db;
   })().catch((error: unknown) => {

@@ -128,11 +128,11 @@ export default function BlockEditor({
           <Group align="flex-start" gap={12} wrap="nowrap">
             <Stack gap={8} style={{ flex: 1 }}>
               <FieldLabel text="Start" />
-              <TimeField error={errors.start?.message} {...register("start")} />
+              <TimeField aria-label="Start" error={errors.start?.message} {...register("start")} />
             </Stack>
             <Stack gap={8} style={{ flex: 1 }}>
               <FieldLabel text="End" />
-              <TimeField error={errors.end?.message} {...register("end")} />
+              <TimeField aria-label="End" error={errors.end?.message} {...register("end")} />
             </Stack>
           </Group>
 

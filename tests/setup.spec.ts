@@ -42,4 +42,17 @@ test.describe("first-visit setup gate", () => {
     await expect(page.getByText("Connected. Sync is on.")).toBeHidden();
     await expect(page).toHaveURL(/\/database$/);
   });
+
+  test("Disconnect clears the saved URL and token fields", async ({ page }) => {
+    await page.goto("/database");
+    await page.getByRole("button", { name: /Sync with Turso/ }).click();
+    await page.getByLabel("Database URL").fill("libsql://nonexistent.invalid:8080");
+    await page.getByLabel("Auth token").fill("bad-token");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Saved locally — sync will retry/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Disconnect" }).click();
+    await expect(page.getByLabel("Database URL")).toHaveValue("");
+    await expect(page.getByLabel("Auth token")).toHaveValue("");
+  });
 });
