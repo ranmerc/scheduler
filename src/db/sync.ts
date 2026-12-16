@@ -225,14 +225,18 @@ export async function startSyncLoop(): Promise<SyncResult> {
         lastPushAt: stats.lastPushUnixTime ? stats.lastPushUnixTime * 1000 : null,
       });
     }
+    // Bootstrap sync is background work: push durable local WAL changes left
+    // from a previous session (e.g. closed before the debounce fired), then
+    // pull remote changes and invalidate queries.
+    void syncNow();
   }
 
   if (typeof window !== "undefined") {
-    window.addEventListener("online", () => void pullNow());
+    window.addEventListener("online", () => void syncNow());
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") void pullNow();
+      if (document.visibilityState === "visible") void syncNow();
     });
-    window.setInterval(() => void pullNow(), PULL_INTERVAL_MS);
+    window.setInterval(() => void syncNow(), PULL_INTERVAL_MS);
   }
   return { ok: true };
 }
@@ -257,9 +261,6 @@ export function credentialsChanged(): void {
     status: hasSyncUrl() ? "idle" : "local-only",
     error: null,
   });
-  if (hasSyncUrl()) {
-    void pullNow();
-  }
 }
 
 // Diagnostics for the Database & sync screen.

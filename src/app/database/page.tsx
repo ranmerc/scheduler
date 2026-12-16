@@ -475,12 +475,19 @@ function DatabaseScreen() {
   };
 
   const diagnostics = getDiagnostics();
+  const hostLabel = diagnostics.urlHost ?? "Turso";
   const statusText = snapshot.error
     ? snapshot.configured
       ? "Could not connect — check the URL and token, then try again."
       : snapshot.error
     : snapshot.configured
-      ? `Connected to ${diagnostics.urlHost ?? "Turso"} · Synced`
+      ? snapshot.status === "syncing"
+        ? `Syncing with ${hostLabel}…`
+        : snapshot.pendingOps === null
+          ? `Connected to ${hostLabel}`
+          : snapshot.pendingOps > 0
+            ? `Connected to ${hostLabel} · ${snapshot.pendingOps} pending`
+            : `Connected to ${hostLabel} · Synced`
       : null;
 
   return shell(

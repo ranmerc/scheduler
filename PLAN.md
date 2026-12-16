@@ -14,6 +14,13 @@
 > per-occurrence exception rows).
 > Recurrence (none/daily/weekly/monthly/yearly, COUNT/UNTIL limits) lives in
 > pure `src/db/recurrence.ts`; see `src/app/schedule/apply/FLOW.md`.
+>
+> **Turso Cloud sync (2026-12-16):** verified against the Turso test database
+> (`libsql://…turso.io`) with multiple browser origins and a local-only →
+> Turso upgrade. Changes made during verification: database open no longer
+> blocks on a long-poll pull, startup sync pushes pending local WAL changes and
+> pulls remote updates in the background, and the database screen reports
+> syncing/pending state.
 
 ## Goal
 
@@ -274,8 +281,8 @@ Project-local only:
 2. **UI wiring**: categories CRUD, block/category selects, template
    create-on-name/per-block persistence, listing meta.
 3. **Doop**: Database & sync screen.
-4. **Turso sync**: credentials, push/pull loop, checkpoint, status; verify
-   against Cloud and the local sync server.
+4. **Turso sync (done 2026-12-16):** credentials, push/pull loop, checkpoint,
+   status; verified against Turso Cloud (libsql URL) across two origins.
 5. **PWA**: service worker for offline cold start (HTTPS required).
 6. **Apply layer (done 2026-12-14):** `/schedule/apply` month calendar,
    day sheet, template picker, repeat editor; home page reads effective
@@ -296,8 +303,9 @@ Project-local only:
 ## Risks / open items
 
 - `@tursodatabase/sync-wasm` is 0.8.x, pre-1.0. Pin versions; keep export.
-- Deferred sync URL (`url: () => …`) not exercised in the spike; verify or
-  reload after saving credentials.
+- ~~Deferred sync URL (`url: () => …`) not exercised in the spike~~ Verified
+  2026-12-16: a local-only database keeps its rows when Turso credentials are
+  saved later; local rows push and remote rows pull without a page reload.
 - One tab per DB; no multi-tab support.
 - Static host must support custom response headers.
 - OPFS storage is evictable; call `navigator.storage.persist()` and offer export.

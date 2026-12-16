@@ -69,7 +69,10 @@ export async function getDb(): Promise<Db> {
       path: "scheduler.db",
       url: () => getCredentials()?.url ?? null,
       authToken: () => Promise.resolve(getCredentials()?.token ?? ""),
-      longPollTimeoutMs: 10_000,
+      // Pulls must not block database open: with long polling the server can
+      // hold /pull-updates for seconds. Queries read the local database
+      // immediately; startSyncLoop() pulls in the background and invalidates.
+      longPollTimeoutMs: 0,
       clientName: "scheduler",
     });
     try {
@@ -82,13 +85,6 @@ export async function getDb(): Promise<Db> {
           await db.exec(sql);
         }
         await db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
-      }
-      if (getCredentials()) {
-        try {
-          await db.pull();
-        } catch {
-          // Offline at first open: continue local-only.
-        }
       }
     } catch (error) {
       // Release the OPFS access handle, otherwise the next connect
