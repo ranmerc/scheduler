@@ -21,6 +21,12 @@
 > blocks on a long-poll pull, startup sync pushes pending local WAL changes and
 > pulls remote updates in the background, and the database screen reports
 > syncing/pending state.
+>
+> **PWA (2026-12-16):** manifest + icons, production-only service worker
+> registration, and build-time precache manifest (`scripts/build-sw.mjs`).
+> The service worker caches the complete static export, serves HTML/RSC/assets
+> offline, and handles Turbopack worker URL fragments. Verified offline cold
+> start, deep links, client navigation, and local DB mutations (`tests/pwa.spec.ts`).
 
 ## Goal
 
@@ -283,7 +289,8 @@ Project-local only:
 3. **Doop**: Database & sync screen.
 4. **Turso sync (done 2026-12-16):** credentials, push/pull loop, checkpoint,
    status; verified against Turso Cloud (libsql URL) across two origins.
-5. **PWA**: service worker for offline cold start (HTTPS required).
+5. **PWA (done 2026-12-16):** manifest, install icons, service worker for
+   offline cold start (HTTPS required).
 6. **Apply layer (done 2026-12-14):** `/schedule/apply` month calendar,
    day sheet, template picker, repeat editor; home page reads effective
    template blocks from DB (`data.json` deleted); `schedule_series` is part

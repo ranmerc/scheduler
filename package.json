@@ -7,6 +7,7 @@
     "dev": "next dev",
     "dev-phone": "cf tunnels quick-start http://localhost:3000",
     "build": "next build",
+    "postbuild": "node scripts/build-sw.mjs",
     "start": "next start",
     "lint": "oxlint",
     "format": "oxfmt",
