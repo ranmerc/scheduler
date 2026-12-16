@@ -206,11 +206,9 @@ export default function HomeSchedule() {
         )}
       </Box>
 
-      {/* Calendar entry: the apply calendar is the only schedule-level
-          destination, so it gets the bar's right action. */}
       <Group
         h={64}
-        justify="flex-end"
+        justify="space-between"
         align="center"
         px={16}
         wrap="nowrap"
@@ -220,6 +218,27 @@ export default function HomeSchedule() {
           flex: "none",
         }}
       >
+        <ActionIcon
+          radius={10}
+          size={44}
+          aria-label="Open database"
+          onClick={() => router.push("/database", { transitionTypes: ["nav-forward"] })}
+          style={{ background: "#ffffff", border: "1px solid #424242" }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            style={{ width: 22, height: 22, display: "block" }}
+            aria-hidden
+          >
+            <ellipse cx="12" cy="5" rx="8" ry="3" stroke="#000000" strokeWidth={2} />
+            <path
+              d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"
+              stroke="#000000"
+              strokeWidth={2}
+            />
+          </svg>
+        </ActionIcon>
         <ActionIcon
           radius={10}
           size={44}
