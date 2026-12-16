@@ -59,16 +59,24 @@ async function matchPrecached(cache, request) {
   return undefined;
 }
 
-// Module worker URLs carry Turbopack bootstrap config in the URL fragment.
-// A cached Response keeps the precached URL and would drop that fragment when
-// the worker reads location.href. Rebuilding the Response leaves response.url
-// empty so the browser uses the requested URL (fragment included).
-async function withoutCachedUrl(response) {
-  const body = await response.blob();
-  return new Response(body, {
+// Serving the cached Response directly is unsafe on hosts like Cloudflare:
+// - `/route.html` may redirect to `/route`, leaving response.redirected=true,
+//   which the browser rejects with ERR_FAILED for navigation requests.
+// - The fetch was compressed, so the cached Response keeps Content-Encoding
+//   while Cache API stored the already-decoded body.
+// Rebuilding the Response clears response.url/redirected (so module worker
+// URL fragments also survive) and strips encoding/length headers.
+function fromCache(response) {
+  const headers = new Headers(response.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  headers.delete("transfer-encoding");
+  headers.delete("connection");
+  headers.delete("keep-alive");
+  return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
-    headers: response.headers,
+    headers,
   });
 }
 
@@ -80,16 +88,11 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname === "/sw.js" || url.pathname === "/precache-manifest.js") return;
 
-  const isWorkerScript =
-    request.destination === "worker" || url.pathname.includes("/turbopack-worker-");
-
   event.respondWith(
     (async () => {
       const cache = await caches.open(cacheName);
       const cached = await matchPrecached(cache, request);
-      if (cached) {
-        return isWorkerScript ? withoutCachedUrl(cached) : cached;
-      }
+      if (cached) return fromCache(cached);
 
       try {
         return await fetch(request);

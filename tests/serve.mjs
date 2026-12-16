@@ -41,6 +41,17 @@ const server = createServer(async (req, res) => {
     res.end("Bad request");
     return;
   }
+  // Match Cloudflare Workers Static Assets: /route.html redirects to /route.
+  if (pathname.endsWith(".html")) {
+    const location = pathname === "/index.html" ? "/" : pathname.slice(0, -5) + url.search;
+    res.writeHead(307, {
+      Location: location,
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+    });
+    res.end();
+    return;
+  }
   for (const rel of candidates(pathname)) {
     try {
       const filePath = join(root, rel);
