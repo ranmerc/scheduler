@@ -1,4 +1,4 @@
-1. Don't install or uninstall anything without approval.
+1. Don't install or uninstall anything without approval. If you think a package would be a good fit then suggest and seek approval, avoid reinventing the wheel.
 2. Always clean up after yourselves, any files you create, any servers you start and so on should be cleaned up after you are done with them. For this create a CLEANUP.md file at the file root and list all the things you have created/mutated and when you are done go over these and perform cleanup. Delete CLEANUP.md file once empty.
 3. Try to use available components from installed UI libraries as much as possible without inventing your own or rewriting from scratch.
 4. When working on UIs first build the draft design in doop then ask the user for approval don't implement until user provides explicit permission after design review.
