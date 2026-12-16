@@ -4,6 +4,8 @@ Mobile-first schedule and template manager. Local-first: data lives in the brows
 
 **Stack:** Next.js 16 (static export), React 19, Mantine 9, TanStack Query, TypeScript.
 
+Motion and feedback conventions (automatic route view transitions, in-page step/list animations, new-flow checklist) are documented in [MOTION.md](./MOTION.md).
+
 ## Development
 
 ```bash

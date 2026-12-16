@@ -26,6 +26,7 @@ export default function DiscardWarning({
       onClose={onKeepEditing}
       withCloseButton={false}
       centered
+      transitionProps={{ transition: "pop", duration: 180, timingFunction: "ease-out" }}
       overlayProps={{ color: "#000000", opacity: 0.72, blur: 0 }}
       styles={{
         body: { padding: 0 },

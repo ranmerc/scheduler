@@ -2,10 +2,10 @@
 
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Box, Group, Loader } from "@mantine/core";
 import { useTemplate } from "@/db/hooks";
 import NotFoundScreen from "@/components/schedule/not-found-screen";
 import ScreenShell from "@/components/schedule/screen-shell";
+import { LoadingContent, LoadingScreen } from "@/components/ui/loading";
 import TemplateEditor from "../new/template-editor";
 
 // Edit template (?id=…): query param (not [id]) because output:"export"
@@ -21,7 +21,7 @@ function EditTemplateContent() {
       <ScreenShell>
         <NotFoundScreen
           message="Template not found."
-          onBack={() => router.push("/schedule/templates")}
+          onBack={() => router.push("/schedule/templates", { transitionTypes: ["nav-back"] })}
         />
       </ScreenShell>
     );
@@ -29,11 +29,9 @@ function EditTemplateContent() {
 
   if (!template) {
     return (
-      <Box px={16} py={24}>
-        <Group justify="center" py={32}>
-          <Loader type="dots" color="#ffffff" size="lg" aria-label="Loading template" />
-        </Group>
-      </Box>
+      <ScreenShell>
+        <LoadingContent label="Loading template" />
+      </ScreenShell>
     );
   }
 
@@ -42,7 +40,7 @@ function EditTemplateContent() {
 
 export default function EditScheduleTemplatePage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingScreen label="Loading template" />}>
       <EditTemplateContent />
     </Suspense>
   );

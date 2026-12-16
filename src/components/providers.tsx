@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { isSetupCompleted } from "@/db/credentials";
 import { setQueryInvalidator, startSyncLoop } from "@/db/sync";
+import RouteTransition from "@/components/ui/route-transition";
 
 const SETUP_PATH = "/database";
 
@@ -40,9 +41,13 @@ export default function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pathname === SETUP_PATH) return;
     if (!isSetupCompleted()) {
-      router.replace(SETUP_PATH);
+      router.replace(SETUP_PATH, { transitionTypes: ["nav-instant"] });
     }
   }, [pathname, router]);
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouteTransition>{children}</RouteTransition>
+    </QueryClientProvider>
+  );
 }

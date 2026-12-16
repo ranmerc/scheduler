@@ -53,6 +53,7 @@ export default function BlockEditor({
     mode: "onChange",
   });
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Categories load async; if the form mounted with an empty categoryId
   // (fresh create before load, or a restored draft stashed while no
@@ -80,19 +81,26 @@ export default function BlockEditor({
       target === "new"
         ? "/schedule/templates/categories/new?returnTo=block"
         : "/schedule/templates/categories?returnTo=block",
+      { transitionTypes: ["nav-forward"] },
     );
   };
 
-  const submit = handleSubmit((values) =>
-    onSave({
-      title: values.title,
-      categoryId: values.categoryId,
-      startMinutes: timeToMinutes(values.start),
-      endMinutes: timeToMinutes(values.end),
-    }),
-  );
+  const submit = handleSubmit(async (values) => {
+    setSaveError(null);
+    try {
+      await onSave({
+        title: values.title,
+        categoryId: values.categoryId,
+        startMinutes: timeToMinutes(values.start),
+        endMinutes: timeToMinutes(values.end),
+      });
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : String(error));
+    }
+  });
 
-  const canSave = isValid && !isSubmitting && categories.length > 0;
+  const valid = isValid && categories.length > 0;
+  const canSave = valid && !isSubmitting;
 
   return (
     <>
@@ -208,6 +216,11 @@ export default function BlockEditor({
               </>
             )}
           </Stack>
+          {saveError ? (
+            <Text fz={14} c="#f03e3e" className="message-enter" style={{ margin: 0 }}>
+              Could not save block: {saveError}
+            </Text>
+          ) : null}
         </Stack>
       </Box>
 
@@ -243,21 +256,26 @@ export default function BlockEditor({
           radius={10}
           size={44}
           aria-label="Save block"
+          aria-busy={isSubmitting || undefined}
           disabled={!canSave}
           onClick={() => void submit()}
           style={{
-            background: canSave ? "#ffffff" : "#262626",
+            background: valid ? "#ffffff" : "#262626",
             border: "1px solid #424242",
           }}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            style={{ width: 24, height: 24, display: "block" }}
-            aria-hidden
-          >
-            <path d={CHECK_ICON_PATH} fill={canSave ? "#000000" : "#6b6b6b"} />
-          </svg>
+          {isSubmitting ? (
+            <Loader size={18} color="#000000" aria-hidden />
+          ) : (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              style={{ width: 24, height: 24, display: "block" }}
+              aria-hidden
+            >
+              <path d={CHECK_ICON_PATH} fill={valid ? "#000000" : "#6b6b6b"} />
+            </svg>
+          )}
         </ActionIcon>
       </Group>
       <DiscardWarning

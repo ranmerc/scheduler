@@ -13,6 +13,7 @@ export default function CategoryCard({ name, hex, onClick }: CategoryCardProps) 
     <Box
       component="button"
       type="button"
+      className="pressable"
       px={14}
       py={14}
       onClick={onClick}

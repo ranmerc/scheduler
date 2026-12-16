@@ -47,16 +47,23 @@ export default function TimeBlock({ title, durationLabel, hex, onClick }: TimeBl
   const palette = resolveBlockPalette(hex);
   return (
     <Box
+      component="button"
+      type="button"
       h="100%"
       px={14}
       py={14}
       onClick={onClick}
+      className="pressable"
       style={{
+        display: "block",
+        width: "100%",
         background: palette.bg,
         color: palette.fg,
         border: "1px solid #424242",
         borderRadius: 12,
         cursor: onClick ? "pointer" : undefined,
+        fontFamily: "inherit",
+        textAlign: "left",
       }}
     >
       <Group justify="space-between" align="baseline" gap={12} wrap="nowrap">

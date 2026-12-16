@@ -3,7 +3,17 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Box, Group, Loader, Modal, NumberInput, Stack, Text, UnstyledButton } from "@mantine/core";
+import {
+  Box,
+  Group,
+  Loader,
+  Modal,
+  NumberInput,
+  Stack,
+  Text,
+  Transition,
+  UnstyledButton,
+} from "@mantine/core";
 import { MonthView, ScheduleHeader, type ScheduleEventData } from "@mantine/schedule";
 
 import TemplateCard from "@/components/schedule/template-card";
@@ -106,6 +116,7 @@ export default function ApplyCalendar() {
   const [viewY, setViewY] = useState(todayParts.y);
   const [viewM, setViewM] = useState(todayParts.m);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [lastSheetDate, setLastSheetDate] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("month");
   const [sheetMode, setSheetMode] = useState<"view" | "change">("view");
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -189,10 +200,11 @@ export default function ApplyCalendar() {
   );
 
   const selectedEffective = selectedDate ? effectiveForDate(selectedDate, series) : null;
-  const selectedTemplate = selectedEffective
-    ? templateById.get(selectedEffective.templateId)
-    : undefined;
   const selectedWeekdayName = selectedDate ? WEEKDAY_NAMES[weekdayOf(selectedDate)] : "";
+  // Keep rendering the last day's sheet while its slide-out transition runs.
+  const sheetDate = selectedDate ?? lastSheetDate;
+  const sheetEffective = sheetDate ? effectiveForDate(sheetDate, series) : null;
+  const sheetTemplate = sheetEffective ? templateById.get(sheetEffective.templateId) : undefined;
   const monthWeekdayOptions = [
     { value: "1", label: `1st ${selectedWeekdayName}` },
     { value: "2", label: `2nd ${selectedWeekdayName}` },
@@ -208,6 +220,7 @@ export default function ApplyCalendar() {
   const openDay = (date: string) => {
     if (isPast(date, today)) return;
     setSelectedDate(date);
+    setLastSheetDate(date);
     setSheetMode("view");
     setActionError(null);
     setStep("month");
@@ -242,7 +255,7 @@ export default function ApplyCalendar() {
       setSelectedDate(null);
       setSheetMode("view");
     } else {
-      router.push("/");
+      router.push("/", { transitionTypes: ["nav-back"] });
     }
   };
 
@@ -326,10 +339,12 @@ export default function ApplyCalendar() {
     >
       <Group h={56} gap={8} px={16} wrap="nowrap" style={{ color: "#ffffff", flex: "none" }}>
         <Text
+          key={step === "month" ? "month" : "apply"}
           component="h1"
           fz={20}
           fw={600}
           lh={1.3}
+          className="fade-in"
           style={{ flex: 1, whiteSpace: "nowrap", overflow: "hidden", margin: 0 }}
         >
           {step === "month" ? "Schedule" : "Apply template"}
@@ -338,6 +353,8 @@ export default function ApplyCalendar() {
 
       {step !== "month" ? (
         <Box
+          key={step}
+          className="step-enter"
           style={{
             flex: 1,
             minHeight: 0,
@@ -348,7 +365,7 @@ export default function ApplyCalendar() {
           }}
         >
           {step === "picker" ? (
-            <Stack gap={12}>
+            <Stack gap={12} className="stagger-list">
               {templatesPending ? (
                 <Group justify="center" py={32}>
                   <Loader type="dots" color="#ffffff" size="lg" aria-label="Loading templates" />
@@ -567,7 +584,11 @@ export default function ApplyCalendar() {
               Could not load schedule: {seriesError.message}
             </Text>
           ) : (
-            <Box style={{ flex: 1, minHeight: 0 }}>
+            <Box
+              key={`${viewY}-${viewM}`}
+              className="month-enter"
+              style={{ flex: 1, minHeight: 0 }}
+            >
               <MonthView
                 date={viewDate}
                 onDateChange={(value) => {
@@ -632,6 +653,8 @@ export default function ApplyCalendar() {
                     color: "#ffffff",
                     fontSize: 15,
                     height: monthCellHeight,
+                    transition:
+                      "background-color 150ms ease, box-shadow 150ms ease, color 150ms ease",
                   },
                   monthViewDayLabel: {
                     fontSize: 15,
@@ -655,26 +678,35 @@ export default function ApplyCalendar() {
             <UnstyledButton
               type="button"
               disabled={nextDisabled}
+              aria-busy={saving || undefined}
               onClick={() => void saveApply()}
               style={{
                 height: 44,
                 padding: "0 18px",
                 borderRadius: 10,
                 border: "1px solid #424242",
-                background: nextDisabled ? "#262626" : "#ffffff",
-                color: nextDisabled ? "#6b6b6b" : "#000000",
+                background:
+                  repeatFreq === "weekly" && repeatWeekdays.length === 0 ? "#262626" : "#ffffff",
+                color:
+                  repeatFreq === "weekly" && repeatWeekdays.length === 0 ? "#6b6b6b" : "#000000",
                 fontFamily: "inherit",
                 fontSize: 15,
                 fontWeight: 600,
                 cursor: nextDisabled ? "not-allowed" : "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
               }}
             >
+              {saving ? <Loader size={16} color="#000000" aria-hidden /> : null}
               {saving ? "Applying…" : "Apply"}
             </UnstyledButton>
           ) : step === "picker" && !templatesPending && templates.length === 0 ? (
             <UnstyledButton
               type="button"
-              onClick={() => router.push("/schedule/templates/new")}
+              onClick={() =>
+                router.push("/schedule/templates/new", { transitionTypes: ["nav-forward"] })
+              }
               style={{
                 height: 44,
                 padding: "0 14px",
@@ -694,90 +726,114 @@ export default function ApplyCalendar() {
         }
       />
 
-      {sheetOpen && selectedDate ? (
-        <Box
-          style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 20,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "flex-end",
-          }}
+      <Box
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 20,
+          pointerEvents: sheetOpen ? "auto" : "none",
+        }}
+      >
+        <Transition mounted={sheetOpen} transition="fade" duration={180} timingFunction="ease">
+          {(styles) => (
+            <UnstyledButton
+              type="button"
+              aria-label="Close day"
+              onClick={() => setSelectedDate(null)}
+              style={{
+                position: "absolute",
+                inset: 0,
+                background: "rgba(0,0,0,0.72)",
+                cursor: "pointer",
+                ...styles,
+              }}
+            />
+          )}
+        </Transition>
+        <Transition
+          mounted={sheetOpen}
+          transition="slide-up"
+          duration={240}
+          timingFunction="cubic-bezier(0.22, 1, 0.36, 1)"
         >
-          <UnstyledButton
-            type="button"
-            aria-label="Close day"
-            onClick={() => setSelectedDate(null)}
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: "rgba(0,0,0,0.72)",
-              cursor: "pointer",
-            }}
-          />
-          <Box
-            style={{
-              position: "relative",
-              background: "#111111",
-              borderTop: "1px solid #424242",
-              borderRadius: "16px 16px 0 0",
-              padding: 24,
-            }}
-          >
-            <Stack gap={12}>
-              <Text fz={18} fw={600} c="#ffffff" style={{ margin: 0 }}>
-                {formatSheetDate(selectedDate)}
-              </Text>
-              {selectedEffective && selectedTemplate ? (
-                <>
-                  <Text fz={15} c="#c9c9c9" style={{ margin: 0 }}>
-                    {selectedTemplate.name} · {repeatSummary(selectedEffective.series)}
+          {(styles) => (
+            <Box
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: 0,
+                ...styles,
+                background: "#111111",
+                borderTop: "1px solid #424242",
+                borderRadius: "16px 16px 0 0",
+                padding: 24,
+                boxShadow: "0 -12px 40px rgba(0, 0, 0, 0.45)",
+              }}
+            >
+              {sheetDate ? (
+                <Stack gap={12}>
+                  <Text fz={18} fw={600} c="#ffffff" style={{ margin: 0 }}>
+                    {formatSheetDate(sheetDate)}
                   </Text>
-                  <Stack gap={0}>
-                    <SheetRow
-                      label="Edit template"
-                      icon="✎"
-                      onClick={() =>
-                        router.push(`/schedule/templates/edit?id=${selectedTemplate.id}`)
-                      }
-                    />
-                    <SheetRow
-                      label="Change template"
-                      icon="⇄"
-                      onClick={() => startApply("change")}
-                    />
-                    <SheetRow
-                      label="Remove series"
-                      icon="⌫"
-                      danger
-                      onClick={() => setRemoveOpen(true)}
-                    />
-                  </Stack>
-                </>
-              ) : (
-                <>
-                  <Text fz={15} c="#c9c9c9" style={{ margin: 0 }}>
-                    No schedule
-                  </Text>
-                  <SheetRow label="Apply template" icon="＋" onClick={() => startApply("view")} />
-                </>
-              )}
-              {actionError ? (
-                <Text fz={15} c="#f03e3e" style={{ margin: 0 }}>
-                  {actionError}
-                </Text>
+                  {sheetEffective && sheetTemplate ? (
+                    <>
+                      <Text fz={15} c="#c9c9c9" style={{ margin: 0 }}>
+                        {sheetTemplate.name} · {repeatSummary(sheetEffective.series)}
+                      </Text>
+                      <Stack gap={0}>
+                        <SheetRow
+                          label="Edit template"
+                          icon="✎"
+                          onClick={() =>
+                            router.push(`/schedule/templates/edit?id=${sheetTemplate.id}`, {
+                              transitionTypes: ["nav-forward"],
+                            })
+                          }
+                        />
+                        <SheetRow
+                          label="Change template"
+                          icon="⇄"
+                          onClick={() => startApply("change")}
+                        />
+                        <SheetRow
+                          label="Remove series"
+                          icon="⌫"
+                          danger
+                          onClick={() => setRemoveOpen(true)}
+                        />
+                      </Stack>
+                    </>
+                  ) : (
+                    <>
+                      <Text fz={15} c="#c9c9c9" style={{ margin: 0 }}>
+                        No schedule
+                      </Text>
+                      <SheetRow
+                        label="Apply template"
+                        icon="＋"
+                        onClick={() => startApply("view")}
+                      />
+                    </>
+                  )}
+                  {actionError ? (
+                    <Text fz={15} c="#f03e3e" className="message-enter" style={{ margin: 0 }}>
+                      {actionError}
+                    </Text>
+                  ) : null}
+                </Stack>
               ) : null}
-            </Stack>
-          </Box>
-        </Box>
-      ) : null}
+            </Box>
+          )}
+        </Transition>
+      </Box>
 
       <Modal
         opened={removeOpen}
         onClose={() => setRemoveOpen(false)}
         withCloseButton={false}
         centered
+        transitionProps={{ transition: "pop", duration: 180, timingFunction: "ease-out" }}
         overlayProps={{ color: "#000000", opacity: 0.72, blur: 0 }}
         styles={{
           body: { padding: 0 },

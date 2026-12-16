@@ -16,6 +16,7 @@ export default function TemplateCard({ name, meta, onClick }: TemplateCardProps)
     <Box
       component={interactive ? "button" : "div"}
       type={interactive ? "button" : undefined}
+      className={interactive ? "pressable" : undefined}
       px={14}
       py={14}
       onClick={onClick}

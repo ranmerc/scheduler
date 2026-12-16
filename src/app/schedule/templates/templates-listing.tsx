@@ -29,7 +29,9 @@ export default function TemplatesListing() {
         overflow: "hidden",
       }}
     >
-      <TemplatesTopBar onAdd={() => router.push("/schedule/templates/new")} />
+      <TemplatesTopBar
+        onAdd={() => router.push("/schedule/templates/new", { transitionTypes: ["nav-forward"] })}
+      />
       <Box
         style={{
           flex: 1,
@@ -45,27 +47,31 @@ export default function TemplatesListing() {
             <Loader type="dots" color="#ffffff" size="lg" aria-label="Loading templates" />
           </Group>
         ) : error ? (
-          <Text fz={15} c="#f03e3e" style={{ margin: 0 }}>
+          <Text fz={15} c="#f03e3e" className="message-enter" style={{ margin: 0 }}>
             Could not load templates: {error.message}
           </Text>
         ) : templates.length === 0 ? (
-          <Text fz={15} c="#c9c9c9" style={{ margin: 0 }}>
+          <Text fz={15} c="#c9c9c9" className="screen-reveal" style={{ margin: 0 }}>
             No templates yet. Tap + to create one.
           </Text>
         ) : (
-          <Stack gap={12}>
+          <Stack gap={12} className="stagger-list screen-reveal">
             {templates.map((template) => (
               <TemplateCard
                 key={template.id}
                 name={template.name}
                 meta={metaFor(template.blockCount, template.totalMinutes)}
-                onClick={() => router.push(`/schedule/templates/edit?id=${template.id}`)}
+                onClick={() =>
+                  router.push(`/schedule/templates/edit?id=${template.id}`, {
+                    transitionTypes: ["nav-forward"],
+                  })
+                }
               />
             ))}
           </Stack>
         )}
       </Box>
-      <ListingBottomBar onBack={() => router.push("/")} />
+      <ListingBottomBar onBack={() => router.push("/", { transitionTypes: ["nav-back"] })} />
     </Box>
   );
 }

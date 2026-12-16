@@ -21,7 +21,7 @@ export default function TemplateLanding({ initialName = "", onContinue }: Templa
   const {
     register,
     handleSubmit,
-    formState: { errors, isValid },
+    formState: { errors, isValid, isSubmitting },
   } = useForm<ScheduleTemplateValues>({
     resolver: zodResolver(scheduleTemplateSchema),
     defaultValues: { name: initialName },
@@ -74,7 +74,10 @@ export default function TemplateLanding({ initialName = "", onContinue }: Templa
         </Group>
       </Box>
 
-      <LandingBottomBar onContinue={isValid ? () => void submit() : undefined} />
+      <LandingBottomBar
+        onContinue={isValid && !isSubmitting ? () => void submit() : undefined}
+        loading={isSubmitting}
+      />
     </>
   );
 }

@@ -1,11 +1,20 @@
 html {
   height: 100%;
+  background: #000000;
+  color-scheme: dark;
 }
 
 html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
+  background: #000000;
+  overscroll-behavior: none;
+}
+
+body {
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
 }
 
 * {
@@ -17,4 +26,216 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+::selection {
+  background: #ffffff;
+  color: #000000;
+}
+
+/* ---------- Input + focus feedback ---------- */
+
+input,
+textarea {
+  transition: border-color 140ms ease;
+}
+
+input:focus,
+textarea:focus {
+  border-color: #8f8f8f !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.78);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+/* ---------- Press feedback ---------- */
+
+.pressable {
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pressable:active {
+    transform: scale(0.98);
+    opacity: 0.88;
+  }
+
+  .mantine-UnstyledButton-root:not(:disabled):not([data-disabled]),
+  .mantine-ActionIcon-root:not(:disabled):not([data-disabled]),
+  .mantine-Button-root:not(:disabled):not([data-disabled]) {
+    transition:
+      transform 120ms ease,
+      opacity 120ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .mantine-UnstyledButton-root:not(:disabled):not([data-disabled]):active,
+  .mantine-Button-root:not(:disabled):not([data-disabled]):active {
+    transform: scale(0.97);
+  }
+
+  .mantine-ActionIcon-root:not(:disabled):not([data-disabled]):active {
+    transform: scale(0.92);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pressable:hover {
+    border-color: #6f6f6f !important;
+  }
+}
+
+/* ---------- Element entry micro-animations ---------- */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.screen-reveal {
+  animation: rise-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.step-enter {
+  animation: rise-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.month-enter {
+  animation: fade-in 160ms ease-out both;
+}
+
+.fade-in {
+  animation: fade-in 160ms ease-out both;
+}
+
+.message-enter {
+  animation: rise-in 180ms ease-out both;
+}
+
+.stagger-list > * {
+  animation: rise-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-list > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+.stagger-list > *:nth-child(2) {
+  animation-delay: 25ms;
+}
+.stagger-list > *:nth-child(3) {
+  animation-delay: 50ms;
+}
+.stagger-list > *:nth-child(4) {
+  animation-delay: 75ms;
+}
+.stagger-list > *:nth-child(5) {
+  animation-delay: 100ms;
+}
+.stagger-list > *:nth-child(6) {
+  animation-delay: 125ms;
+}
+.stagger-list > *:nth-child(n + 7) {
+  animation-delay: 150ms;
+}
+
+/* ---------- Route view transitions ---------- */
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.nav-forward) {
+  --vt-shift: -14px;
+  animation:
+    100ms ease-in both vt-fade reverse,
+    170ms cubic-bezier(0.4, 0, 1, 1) both vt-slide reverse;
+}
+
+::view-transition-new(.nav-forward) {
+  --vt-shift: 14px;
+  animation:
+    140ms ease-out 30ms both vt-fade,
+    200ms cubic-bezier(0.22, 1, 0.36, 1) both vt-slide;
+}
+
+::view-transition-old(.nav-back) {
+  --vt-shift: 14px;
+  animation:
+    100ms ease-in both vt-fade reverse,
+    170ms cubic-bezier(0.4, 0, 1, 1) both vt-slide reverse;
+}
+
+::view-transition-new(.nav-back) {
+  --vt-shift: -14px;
+  animation:
+    140ms ease-out 30ms both vt-fade,
+    200ms cubic-bezier(0.22, 1, 0.36, 1) both vt-slide;
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vt-slide {
+  from {
+    translate: var(--vt-shift);
+  }
+  to {
+    translate: 0;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

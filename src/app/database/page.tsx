@@ -17,6 +17,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useVisualViewportHeight } from "@/components/schedule/use-visual-viewport-height";
+import { LoadingScreen } from "@/components/ui/loading";
 import {
   clearCredentials,
   getCredentials,
@@ -226,7 +227,8 @@ function DatabaseScreen() {
   const [token, setToken] = useState("");
   const [remember, setRemember] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"save" | "sync" | null>(null);
+  const busy = busyAction !== null;
   const [savedOnce, setSavedOnce] = useState(() =>
     typeof window !== "undefined" ? getCredentials() : null,
   );
@@ -251,11 +253,21 @@ function DatabaseScreen() {
       }}
     >
       <Group h={56} px={16} align="center" wrap="nowrap" style={{ color: "#ffffff", flex: "none" }}>
-        <Text component="h1" fz={20} fw={600} lh={1.3} style={{ margin: 0 }}>
+        <Text
+          key={title}
+          component="h1"
+          fz={20}
+          fw={600}
+          lh={1.3}
+          className="fade-in"
+          style={{ margin: 0 }}
+        >
           {title}
         </Text>
       </Group>
       <Box
+        key={view}
+        className="step-enter"
         style={{
           flex: 1,
           minHeight: 0,
@@ -359,7 +371,9 @@ function DatabaseScreen() {
         </Stack>
       </Stack>,
       completed ? (
-        <BottomBar onBack={() => router.push("/schedule/templates")}>
+        <BottomBar
+          onBack={() => router.push("/schedule/templates", { transitionTypes: ["nav-back"] })}
+        >
           <span />
         </BottomBar>
       ) : (
@@ -379,7 +393,11 @@ function DatabaseScreen() {
         <DiagnosticsAccordion />
       </Stack>,
       <BottomBar
-        onBack={!completed ? () => setView("choice") : () => router.push("/schedule/templates")}
+        onBack={
+          !completed
+            ? () => setView("choice")
+            : () => router.push("/schedule/templates", { transitionTypes: ["nav-back"] })
+        }
       >
         <Button
           radius={12}
@@ -394,7 +412,7 @@ function DatabaseScreen() {
             radius={12}
             onClick={() => {
               completeSetup();
-              router.push("/");
+              router.push("/", { transitionTypes: ["nav-forward"] });
             }}
             styles={{
               root: { background: "#ffffff", color: "#000000", border: "1px solid #424242" },
@@ -417,7 +435,7 @@ function DatabaseScreen() {
     const wasCompleted = completed;
     setCredentials(urlValue.trim(), tokenValue.trim(), remember);
     credentialsChanged();
-    setBusy(true);
+    setBusyAction("save");
     setMessage(null);
     try {
       const started = await startSyncLoop();
@@ -425,14 +443,14 @@ function DatabaseScreen() {
       if (synced.ok) {
         markSetupCompleted();
         setMessage("Connected. Sync is on.");
-        if (!wasCompleted) router.push("/");
+        if (!wasCompleted) router.push("/", { transitionTypes: ["nav-forward"] });
       } else {
         setMessage(
           `Could not connect (${synced.error ?? "unknown error"}). Saved locally — sync will retry.`,
         );
       }
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -446,13 +464,13 @@ function DatabaseScreen() {
   };
 
   const handleSyncNow = async () => {
-    setBusy(true);
+    setBusyAction("sync");
     setMessage(null);
     try {
       const result = await syncNow();
       setMessage(result.ok ? "Sync done." : `Sync failed: ${result.error ?? "unknown error"}`);
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -511,7 +529,7 @@ function DatabaseScreen() {
         <DiagnosticsAccordion />
       </Stack>
       {message ? (
-        <Text fz={14} lh={1.55} c="#ffffff" style={{ margin: 0 }}>
+        <Text fz={14} lh={1.55} c="#ffffff" className="message-enter" style={{ margin: 0 }}>
           {message}
         </Text>
       ) : null}
@@ -522,7 +540,7 @@ function DatabaseScreen() {
           ? setViewOverride("local")
           : !completed
             ? setViewOverride("choice")
-            : router.push("/schedule/templates")
+            : router.push("/schedule/templates", { transitionTypes: ["nav-back"] })
       }
     >
       <Button
@@ -543,22 +561,30 @@ function DatabaseScreen() {
       <Button
         key="turso-sync"
         variant="outline"
+        aria-busy={busyAction === "sync" || undefined}
         onClick={() => void handleSyncNow()}
         disabled={busy || !snapshot.configured}
         px={10}
         style={{ flex: "none" }}
         styles={{ root: { borderColor: "#424242", color: "#ffffff", background: "#000000" } }}
       >
+        {busyAction === "sync" ? (
+          <Loader size={14} color="#ffffff" aria-hidden style={{ marginRight: 6 }} />
+        ) : null}
         Sync now
       </Button>
       <Button
         key="turso-save"
+        aria-busy={busyAction === "save" || undefined}
         onClick={() => void handleSave()}
         disabled={busy}
         px={12}
         style={{ flex: "none" }}
         styles={{ root: { background: "#ffffff", color: "#000000", border: "1px solid #424242" } }}
       >
+        {busyAction === "save" ? (
+          <Loader size={14} color="#000000" aria-hidden style={{ marginRight: 6 }} />
+        ) : null}
         Save
       </Button>
     </BottomBar>,
@@ -567,7 +593,7 @@ function DatabaseScreen() {
 
 export default function DatabasePage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingScreen label="Loading database setup" />}>
       <DatabaseScreen />
     </Suspense>
   );

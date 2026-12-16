@@ -79,11 +79,13 @@ export default function HomeSchedule() {
           >
             <ScheduleHeader.Previous onClick={() => shiftDay(-1)} />
             <ScheduleHeader.Control interactive={false} style={{ flex: 1 }}>
-              {new Intl.DateTimeFormat("en-US", {
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              }).format(new Date(`${date}T00:00:00`))}
+              <span key={date} className="fade-in" style={{ display: "inline-block" }}>
+                {new Intl.DateTimeFormat("en-US", {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                }).format(new Date(`${date}T00:00:00`))}
+              </span>
             </ScheduleHeader.Control>
             <ScheduleHeader.Next onClick={() => shiftDay(1)} />
           </div>
@@ -94,11 +96,17 @@ export default function HomeSchedule() {
             <Loader type="dots" color="#ffffff" size="lg" aria-label="Loading schedule" />
           </Group>
         ) : seriesError ? (
-          <Text fz={15} c="#f03e3e" style={{ margin: 0, padding: "24px 0" }}>
+          <Text
+            fz={15}
+            c="#f03e3e"
+            className="message-enter"
+            style={{ margin: 0, padding: "24px 0" }}
+          >
             Could not load schedule: {seriesError.message}
           </Text>
         ) : !effective ? (
           <Box
+            className="screen-reveal"
             style={{
               flex: 1,
               display: "flex",
@@ -113,7 +121,7 @@ export default function HomeSchedule() {
             </Text>
             <UnstyledButton
               type="button"
-              onClick={() => router.push("/schedule/apply")}
+              onClick={() => router.push("/schedule/apply", { transitionTypes: ["nav-forward"] })}
               style={{
                 height: 44,
                 padding: "0 18px",
@@ -131,68 +139,70 @@ export default function HomeSchedule() {
             </UnstyledButton>
           </Box>
         ) : (
-          <DayView
-            date={date}
-            events={events}
-            startTime="00:00:00"
-            endTime="24:00:00"
-            startScrollTime={startScrollTime}
-            intervalMinutes={30}
-            slotHeight={60}
-            withHeader={false}
-            withAllDaySlot={false}
-            withCurrentTimeIndicator={true}
-            scrollAreaProps={{
-              mah: "calc(100dvh - 152px)",
-              scrollbars: "y",
-              overscrollBehavior: "contain",
-              styles: {
-                viewport: { touchAction: "pan-y" },
-              },
-            }}
-            styles={{
-              dayView: { flex: 1, width: "100%" },
-              event: { pointerEvents: "none" },
-            }}
-            // Mantine's `color` prop only accepts theme color keys; our
-            // categories are arbitrary hex. Render the tile ourselves with
-            // the same readable palette the template editor uses.
-            renderEvent={(event, props) => {
-              const bg = typeof event.color === "string" ? event.color : "#424242";
-              return (
-                <button
-                  {...props}
-                  type="button"
-                  style={{
-                    ...props.style,
-                    background: bg,
-                    color: foregroundForHex(bg),
-                    border: 0,
-                    borderRadius: 12,
-                    padding: "6px 8px",
-                    fontFamily: "inherit",
-                    textAlign: "left",
-                    overflow: "hidden",
-                    pointerEvents: "none",
-                  }}
-                >
-                  <span
+          <Box className="screen-reveal" style={{ flex: 1, minHeight: 0 }}>
+            <DayView
+              date={date}
+              events={events}
+              startTime="00:00:00"
+              endTime="24:00:00"
+              startScrollTime={startScrollTime}
+              intervalMinutes={30}
+              slotHeight={60}
+              withHeader={false}
+              withAllDaySlot={false}
+              withCurrentTimeIndicator={true}
+              scrollAreaProps={{
+                mah: "calc(100dvh - 152px)",
+                scrollbars: "y",
+                overscrollBehavior: "contain",
+                styles: {
+                  viewport: { touchAction: "pan-y" },
+                },
+              }}
+              styles={{
+                dayView: { flex: 1, width: "100%" },
+                event: { pointerEvents: "none" },
+              }}
+              // Mantine's `color` prop only accepts theme color keys; our
+              // categories are arbitrary hex. Render the tile ourselves with
+              // the same readable palette the template editor uses.
+              renderEvent={(event, props) => {
+                const bg = typeof event.color === "string" ? event.color : "#424242";
+                return (
+                  <button
+                    {...props}
+                    type="button"
                     style={{
-                      display: "block",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      lineHeight: 1.25,
+                      ...props.style,
+                      background: bg,
+                      color: foregroundForHex(bg),
+                      border: 0,
+                      borderRadius: 12,
+                      padding: "6px 8px",
+                      fontFamily: "inherit",
+                      textAlign: "left",
                       overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
+                      pointerEvents: "none",
                     }}
                   >
-                    {event.title}
-                  </span>
-                </button>
-              );
-            }}
-          />
+                    <span
+                      style={{
+                        display: "block",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        lineHeight: 1.25,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {event.title}
+                    </span>
+                  </button>
+                );
+              }}
+            />
+          </Box>
         )}
       </Box>
 
@@ -214,7 +224,7 @@ export default function HomeSchedule() {
           radius={10}
           size={44}
           aria-label="Open calendar"
-          onClick={() => router.push("/schedule/apply")}
+          onClick={() => router.push("/schedule/apply", { transitionTypes: ["nav-forward"] })}
           style={{ background: "#ffffff", border: "1px solid #424242" }}
         >
           <svg

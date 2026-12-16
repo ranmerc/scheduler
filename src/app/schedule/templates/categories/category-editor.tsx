@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ActionIcon, Box, Group, Stack, Text } from "@mantine/core";
+import { ActionIcon, Box, Group, Loader, Stack, Text } from "@mantine/core";
 import DiscardWarning from "@/components/schedule/discard-warning";
 import { Controller, useForm } from "react-hook-form";
 import ColorSwatchGrid from "@/components/schedule/color-swatch-grid";
@@ -47,8 +47,16 @@ export default function CategoryEditor({
     mode: "onChange",
   });
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const submit = handleSubmit((values) => onSave({ ...values, hex: normalizeHex(values.hex) }));
+  const submit = handleSubmit(async (values) => {
+    setSaveError(null);
+    try {
+      await onSave({ ...values, hex: normalizeHex(values.hex) });
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : String(error));
+    }
+  });
 
   const handleBack = () => {
     if (isDirty) setDiscardOpen(true);
@@ -113,6 +121,11 @@ export default function CategoryEditor({
               )}
             />
           </Stack>
+          {saveError ? (
+            <Text fz={14} c="#f03e3e" className="message-enter" style={{ margin: 0 }}>
+              Could not save category: {saveError}
+            </Text>
+          ) : null}
         </Stack>
       </Box>
 
@@ -148,21 +161,26 @@ export default function CategoryEditor({
           radius={10}
           size={44}
           aria-label="Save category"
+          aria-busy={isSubmitting || undefined}
           disabled={!isValid || isSubmitting}
           onClick={() => void submit()}
           style={{
-            background: !isValid || isSubmitting ? "#262626" : "#ffffff",
+            background: !isValid ? "#262626" : "#ffffff",
             border: "1px solid #424242",
           }}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            style={{ width: 24, height: 24, display: "block" }}
-            aria-hidden
-          >
-            <path d={CHECK_ICON_PATH} fill={!isValid || isSubmitting ? "#6b6b6b" : "#000000"} />
-          </svg>
+          {isSubmitting ? (
+            <Loader size={18} color="#000000" aria-hidden />
+          ) : (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              style={{ width: 24, height: 24, display: "block" }}
+              aria-hidden
+            >
+              <path d={CHECK_ICON_PATH} fill={!isValid ? "#6b6b6b" : "#000000"} />
+            </svg>
+          )}
         </ActionIcon>
       </Group>
       <DiscardWarning

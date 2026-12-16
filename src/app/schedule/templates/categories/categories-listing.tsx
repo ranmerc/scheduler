@@ -9,6 +9,7 @@ import ListingBottomBar from "@/components/schedule/listing-bottom-bar";
 import TemplatesTopBar from "@/components/schedule/templates-top-bar";
 import { useCategories } from "@/db/hooks";
 import ScreenShell from "@/components/schedule/screen-shell";
+import { LoadingScreen } from "@/components/ui/loading";
 
 // Categories listing (/schedule/templates/categories): heading + plus
 // (→ /new), rows = swatch + name + chevron (→ edit), bottom back bar (→ home).
@@ -20,7 +21,7 @@ function CategoriesListingInner() {
 
   const exit = () => {
     if (returnToBlock) router.back();
-    else router.push("/");
+    else router.push("/", { transitionTypes: ["nav-back"] });
   };
 
   return (
@@ -33,6 +34,7 @@ function CategoriesListingInner() {
             returnToBlock
               ? "/schedule/templates/categories/new?returnTo=block"
               : "/schedule/templates/categories/new",
+            { transitionTypes: ["nav-forward"] },
           )
         }
       />
@@ -51,15 +53,15 @@ function CategoriesListingInner() {
             <Loader type="dots" color="#ffffff" size="lg" aria-label="Loading categories" />
           </Group>
         ) : error ? (
-          <Text fz={15} c="#f03e3e" style={{ margin: 0 }}>
+          <Text fz={15} c="#f03e3e" className="message-enter" style={{ margin: 0 }}>
             Could not load categories: {error.message}
           </Text>
         ) : categories.length === 0 ? (
-          <Text fz={15} c="#c9c9c9" style={{ margin: 0 }}>
+          <Text fz={15} c="#c9c9c9" className="screen-reveal" style={{ margin: 0 }}>
             No categories yet. Tap + to create one.
           </Text>
         ) : (
-          <Stack gap={12}>
+          <Stack gap={12} className="stagger-list screen-reveal">
             {categories.map((category) => (
               <CategoryCard
                 key={category.id}
@@ -68,6 +70,7 @@ function CategoriesListingInner() {
                 onClick={() =>
                   router.push(
                     `/schedule/templates/categories/edit?id=${category.id}${returnToBlock ? "&returnTo=block" : ""}`,
+                    { transitionTypes: ["nav-forward"] },
                   )
                 }
               />
@@ -82,7 +85,7 @@ function CategoriesListingInner() {
 
 export default function CategoriesListing() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingScreen label="Loading categories" />}>
       <CategoriesListingInner />
     </Suspense>
   );

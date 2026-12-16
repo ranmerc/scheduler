@@ -8,6 +8,7 @@ import { createCategory } from "@/db/mutations";
 import { queryKeys } from "@/db/hooks";
 import { hasBlockDraft } from "@/db/block-return";
 import ScreenShell from "@/components/schedule/screen-shell";
+import { LoadingContent } from "@/components/ui/loading";
 import CategoryEditor from "../category-editor";
 
 function NewCategoryContent() {
@@ -18,7 +19,7 @@ function NewCategoryContent() {
 
   const exit = () => {
     if (returnToBlock) router.back();
-    else router.push("/schedule/templates/categories");
+    else router.push("/schedule/templates/categories", { transitionTypes: ["nav-back"] });
   };
 
   return (
@@ -39,7 +40,7 @@ function NewCategoryContent() {
 export default function NewCategoryPage() {
   return (
     <ScreenShell>
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingContent label="Loading category" />}>
         <NewCategoryContent />
       </Suspense>
     </ScreenShell>
