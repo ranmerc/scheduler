@@ -9,3 +9,16 @@ pre-push:
       run: npm run typecheck
     lint:
       run: npm run lint
+    deploy:
+      interactive: true
+      run: |
+        if [ ! -t 0 ] && [ ! -t 1 ] && [ ! -t 2 ]; then
+          echo "No terminal available; skipping deploy."
+          exit 0
+        fi
+        printf "Deploy before pushing? [y/N] " > /dev/tty
+        read -r answer < /dev/tty || answer=""
+        case "$answer" in
+          y|Y|yes|YES|Yes) npm run deploy ;;
+          *) echo "Skipping deploy." ;;
+        esac
